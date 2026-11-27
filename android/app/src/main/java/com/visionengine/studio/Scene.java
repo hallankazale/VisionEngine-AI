@@ -1,8 +1,38 @@
 package com.visionengine.studio;
 import android.graphics.*;
 final class Scene {
- static void draw(Canvas c,float t,String action,String text,Bitmap image){Paint p=new Paint(3);c.drawColor(0xff171d30);p.setColor(0xff303950);c.drawRect(0,380,360,640,p);p.setColor(0xff090d19);c.drawRect(110,100,250,380,p);float x=180+(action.equals("Caminhar")?35*(float)Math.sin(t*3):0);
- if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;c.drawBitmap(image,null,new RectF(x-w/2,480-h,x+w/2,480),p);}else{p.setColor(0xff7187ac);p.setStrokeWidth(19);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x-22,400,x-30,475,p);c.drawLine(x+22,400,x+30,475,p);c.drawLine(x-35,335,x-65,385,p);c.drawLine(x+35,335,x+75,action.equals("Acenar")?300+35*(float)Math.sin(t*6):385,p);p.setColor(0xff4e5d91);c.drawRoundRect(x-43,310,x+43,410,16,16,p);p.setColor(0xffd3a88e);c.drawOval(x-45,230,x+45,320,p);p.setColor(-1);c.drawCircle(x-17,267,9,p);c.drawCircle(x+17,267,9,p);p.setColor(0xff101019);c.drawCircle(x-17,267,4,p);c.drawCircle(x+17,267,4,p);c.drawOval(x-12,290,x+12,294+8*Math.abs((float)Math.sin(t*17)),p);}
- p.setColor(0xff101019);c.drawRect(0,520,360,640,p);p.setColor(0xfff1dc9c);p.setTextSize(19);p.setTextAlign(Paint.Align.CENTER);String line="";int y=548;for(String word:text.split("\\s+")){if(p.measureText(line+" "+word)>330){c.drawText(line,180,y,p);y+=24;line=word;}else line=(line+" "+word).trim();if(y>620)break;}if(y<=620)c.drawText(line,180,y,p);
+ static final Paint p=new Paint(3);
+ static void fill(Canvas c,int color,float... xy){Path path=new Path();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);path.close();p.setColor(color);c.drawPath(path,p);}
+ static void oval(Canvas c,int color,float x,float y,float w,float h){p.setColor(color);c.drawOval(x,y,x+w,y+h,p);}
+ static void limb(Canvas c,float x,float y,float ex,float ey,float width,int color){p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(width+4);p.setColor(0xff151823);c.drawLine(x,y,ex,ey,p);p.setStrokeWidth(width);p.setColor(color);c.drawLine(x,y,ex,ey,p);}
+ static synchronized void draw(Canvas c,float t,String action,String text,Bitmap image){
+ p.setShader(new LinearGradient(0,0,360,640,0xff34445b,0xff080c16,Shader.TileMode.CLAMP));c.drawRect(0,0,360,640,p);p.setShader(null);
+ fill(c,0xff202a39,0,0,92,120,92,400,0,520);fill(c,0xff151e2c,360,0,268,120,268,400,360,520);
+ fill(c,0xff293343,0,520,92,400,268,400,360,520,360,640,0,640);
+ p.setColor(0xff0b111b);c.drawRect(112,130,248,400,p);p.setColor(0xff48536a);p.setStrokeWidth(4);p.setStyle(Paint.Style.STROKE);c.drawRect(112,130,248,400,p);p.setStyle(Paint.Style.FILL);
+ oval(c,0xffd5aa63,228,270,7,7);oval(c,0x66000000,75,467,210,35);
+ float x=180+(action.equals("Caminhar")?35*(float)Math.sin(t*3):0), step=action.equals("Caminhar")?18*(float)Math.sin(t*7):0;
+ if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;p.setColor(-1);c.drawBitmap(image,null,new RectF(x-w/2,480-h,x+w/2,480),p);}
+ else{
+ c.save();c.translate(x,0);
+ limb(c,-20,390,-24+step,474,25,0xff35465b);limb(c,20,390,24-step,474,25,0xff28394d);
+ oval(c,0xff10141d,-43+step,467,37,16);oval(c,0xff10141d,7-step,467,37,16);
+ limb(c,-43,326,-63,381,23,0xff536984);oval(c,0xffc99a7c,-75,372,23,27);
+ float handY=action.equals("Acenar")?268+25*(float)Math.sin(t*6):381;
+ limb(c,43,326,66,350,24,0xff405570);limb(c,66,350,83,handY,19,0xff536984);oval(c,0xffc99a7c,72,handY-12,23,25);
+ fill(c,0xff182332,-49,313,-24,297,24,297,49,313,40,410,-40,410);
+ fill(c,0xff526984,-45,315,-20,302,0,330,20,302,45,315,35,400,-35,400);
+ fill(c,0xff354963,0,330,20,302,45,315,35,400,0,400);
+ p.setColor(0xffc5ad72);c.drawRect(-31,345,-10,359,p);p.setColor(0xff192635);c.drawRect(12,345,32,366,p);
+ p.setColor(0xff182332);c.drawRect(-40,396,40,409,p);p.setColor(0xffa6a9ae);c.drawRect(-8,396,8,409,p);
+ oval(c,0xffa97961,-17,281,34,35);oval(c,0xffb7886d,-49,251,18,29);oval(c,0xffb7886d,31,251,18,29);
+ p.setShader(new LinearGradient(-42,230,43,300,0xffebc5a1,0xffa97560,Shader.TileMode.CLAMP));c.drawRoundRect(-42,216,42,303,28,28,p);p.setShader(null);
+ fill(c,0xff25232b,-43,249,-45,224,-32,207,-9,200,22,204,43,219,42,249,31,232,10,224,-15,230,-32,242);
+ fill(c,0xff41363a,-38,224,-24,211,10,207,31,218,6,216,-18,224);
+ boolean blink=(t%3.4f)>3.25f;
+ for(int dx:new int[]{-18,18}){oval(c,0xff392d31,dx-13,246,26,5);oval(c,0xfff5e9db,dx-11,253,22,blink?2:13);if(!blink){oval(c,0xff53656a,dx-4,254,9,11);oval(c,0xff10141c,dx-2,256,5,7);oval(c,-1,dx-2,254,3,3);}}
+ fill(c,0xffad7962,0,258,-6,278,5,279);oval(c,0xff633b39,-12,286,24,5+8*Math.abs((float)Math.sin(t*17)));
+ c.restore();}
+ p.setColor(0xff101019);c.drawRect(0,520,360,640,p);p.setColor(0xfff1dc9c);p.setTextSize(19);p.setTextAlign(Paint.Align.CENTER);String line="";int y=548;for(String word:text.split("\\s+")){if(p.measureText(line+" "+word)>330){c.drawText(line,180,y,p);y+=24;line=word;}else line=(line+" "+word).trim();if(y>620)break;}if(y<=620)c.drawText(line,180,y,p);p.setTextAlign(Paint.Align.LEFT);
  }
 }
