@@ -5,14 +5,14 @@ final class Scene {
  static void fill(Canvas c,int color,float... xy){Path path=new Path();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);path.close();p.setColor(color);c.drawPath(path,p);}
  static void oval(Canvas c,int color,float x,float y,float w,float h){p.setColor(color);c.drawOval(x,y,x+w,y+h,p);}
  static void limb(Canvas c,float x,float y,float ex,float ey,float width,int color){p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(width+4);p.setColor(0xff151823);c.drawLine(x,y,ex,ey,p);p.setStrokeWidth(width);p.setColor(color);c.drawLine(x,y,ex,ey,p);}
- static synchronized void draw(Canvas c,float t,String action,String text,Bitmap image,int model,int setting){
- p.setShader(new LinearGradient(0,0,360,640,new int[]{0xff34445b,0xff70452c,0xff32594a,0xff4c376c}[setting],0xff080c16,Shader.TileMode.CLAMP));c.drawRect(0,0,360,640,p);p.setShader(null);
+ static synchronized void draw(Canvas c,float t,String action,String text,Bitmap image,int model,int setting,Bitmap background){
+ if(background==null){p.setShader(new LinearGradient(0,0,360,640,new int[]{0xff34445b,0xff70452c,0xff32594a,0xff4c376c}[setting],0xff080c16,Shader.TileMode.CLAMP));c.drawRect(0,0,360,640,p);p.setShader(null);
  fill(c,0xff202a39,0,0,92,120,92,400,0,520);fill(c,0xff151e2c,360,0,268,120,268,400,360,520);
  fill(c,0xff293343,0,520,92,400,268,400,360,520,360,640,0,640);
  p.setColor(0xff0b111b);c.drawRect(112,130,248,400,p);p.setColor(0xff48536a);p.setStrokeWidth(4);p.setStyle(Paint.Style.STROKE);c.drawRect(112,130,248,400,p);p.setStyle(Paint.Style.FILL);
- oval(c,0xffd5aa63,228,270,7,7);oval(c,0x66000000,75,467,210,35);
+ oval(c,0xffd5aa63,228,270,7,7);oval(c,0x66000000,75,467,210,35);}else{float scale=Math.max(360f/background.getWidth(),640f/background.getHeight())*(1.06f+0.025f*(float)Math.sin(t*.5));float w=background.getWidth()*scale,h=background.getHeight()*scale;p.setColor(-1);c.drawBitmap(background,null,new RectF((360-w)/2,(640-h)/2,(360+w)/2,(640+h)/2),p);}
  float x=180+(action.equals("Caminhar")?35*(float)Math.sin(t*3):0), step=action.equals("Caminhar")?18*(float)Math.sin(t*7):0;
- if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;p.setColor(-1);c.drawBitmap(image,null,new RectF(x-w/2,480-h,x+w/2,480),p);}
+ if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;p.setColor(-1);c.drawBitmap(image,null,new RectF(x-w/2,480-h+3*(float)Math.sin(t*3),x+w/2,480+3*(float)Math.sin(t*3)),p);}
  else{
  c.save();c.translate(x,0);int coat=new int[]{0xff526984,0xff795039,0xffa44d78,0xff282b38,0xff397c71,0xffab7a38,0xff6555a2,0xff8a4545}[model];
  limb(c,-20,390,-24+step,474,25,0xff35465b);limb(c,20,390,24-step,474,25,0xff28394d);
@@ -33,6 +33,7 @@ final class Scene {
  for(int dx:new int[]{-18,18}){oval(c,0xff392d31,dx-13,246,26,5);oval(c,0xfff5e9db,dx-11,253,22,blink?2:13);if(!blink){oval(c,0xff53656a,dx-4,254,9,11);oval(c,0xff10141c,dx-2,256,5,7);oval(c,-1,dx-2,254,3,3);}}
  fill(c,0xffad7962,0,258,-6,278,5,279);oval(c,0xff633b39,-12,286,24,5+8*Math.abs((float)Math.sin(t*17)));
  c.restore();}
+ if(text.trim().isEmpty())return;
  p.setColor(0xff101019);c.drawRect(0,520,360,640,p);p.setColor(0xfff1dc9c);p.setTextSize(19);p.setTextAlign(Paint.Align.CENTER);String line="";int y=548;for(String word:text.split("\\s+")){if(p.measureText(line+" "+word)>330){c.drawText(line,180,y,p);y+=24;line=word;}else line=(line+" "+word).trim();if(y>620)break;}if(y<=620)c.drawText(line,180,y,p);p.setTextAlign(Paint.Align.LEFT);
  }
 }
