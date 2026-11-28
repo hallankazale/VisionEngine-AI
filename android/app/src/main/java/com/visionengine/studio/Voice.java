@@ -11,11 +11,12 @@ final class Voice {
  encode(wav,aac);return aac;
  }catch(Exception e){aac.delete();throw e;}finally{tts.shutdown();wav.delete();}
  }
+ static long duration(Context ctx,android.net.Uri uri)throws Exception{MediaMetadataRetriever m=new MediaMetadataRetriever();try{m.setDataSource(ctx,uri);long ms=Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));if(ms<=0||ms>300000)throw new IOException("Áudio deve ter até 5 minutos");return ms;}finally{m.release();}}
  static File importAudio(Context ctx,android.net.Uri uri)throws Exception{
  File src=File.createTempFile("import",".audio",ctx.getCacheDir()),out=File.createTempFile("import",".m4a",ctx.getCacheDir());
  try{try(InputStream in=ctx.getContentResolver().openInputStream(uri);OutputStream os=new FileOutputStream(src)){if(in==null)throw new IOException("Áudio indisponível");byte[] buf=new byte[8192];int n,total=0;while((n=in.read(buf))!=-1){total+=n;if(total>20*1024*1024)throw new IOException("Limite de 20 MB");os.write(buf,0,n);}}
  try(RandomAccessFile f=new RandomAccessFile(src,"r")){if(f.length()>12&&f.readInt()==0x52494646){encode(src,out);return out;}}
- MediaExtractor ex=new MediaExtractor();try{ex.setDataSource(src.getPath());for(int i=0;i<ex.getTrackCount();i++){if("audio/mp4a-latm".equals(ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME))){ex.selectTrack(i);MediaMuxer mux=new MediaMuxer(out.getPath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);try{int track=mux.addTrack(ex.getTrackFormat(i));mux.start();copy(ex,mux,track,30000000L);mux.stop();}finally{mux.release();}return out;}}}finally{ex.release();}throw new IOException("Use WAV PCM 16 bits ou M4A AAC; converta MP3 antes de importar");
+ MediaExtractor ex=new MediaExtractor();try{ex.setDataSource(src.getPath());for(int i=0;i<ex.getTrackCount();i++){if("audio/mp4a-latm".equals(ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME))){ex.selectTrack(i);MediaMuxer mux=new MediaMuxer(out.getPath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);try{int track=mux.addTrack(ex.getTrackFormat(i));mux.start();copy(ex,mux,track,Long.MAX_VALUE);mux.stop();}finally{mux.release();}return out;}}}finally{ex.release();}throw new IOException("Use WAV PCM 16 bits ou M4A AAC; converta MP3 antes de importar");
  }catch(Exception e){out.delete();throw e;}finally{src.delete();}
  }
  static void encode(File wav,File aac)throws Exception{
