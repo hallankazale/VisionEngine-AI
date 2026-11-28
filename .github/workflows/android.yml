@@ -30,6 +30,12 @@ jobs:
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - run: gradle -p android assembleDebug
+      - name: Verify APK signing certificate
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee /tmp/apk-cert.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: abc55db0b1f4641ae71db0735f63b90f8eaa4c0d63b90800c042ab8b9fc955de' /tmp/apk-cert.txt
       - uses: actions/upload-artifact@v4
         with:
           name: VisionEngine-Android
