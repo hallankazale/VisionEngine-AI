@@ -10,7 +10,7 @@ public class StudioActivity extends Activity {
  public void onCreate(Bundle b){super.onCreate(b);restoreProject();home();}
  void layout(){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(20),dp(20),dp(20),dp(20));page.setBackgroundColor(bg);scroll.addView(page);setContentView(scroll);}
  void editor(){if(busy)return;layout();
- add(label("VISIONENGINE  /  STUDIO  0.9",13,accent),-2);TextView title=label("Crie sua próxima cena",26,0xffffffff);title.setTypeface(null,1);add(title,-2);add(label("PROJETO 01   •   VERTICAL 9:16",12,0xffaaaabd),-2);
+ add(label("VISIONENGINE  /  STUDIO  1.0 DEV",13,accent),-2);TextView title=label("Crie sua próxima cena",26,0xffffffff);title.setTypeface(null,1);add(title,-2);add(label("PROJETO 01   •   VERTICAL 9:16",12,0xffaaaabd),-2);
  preview=new Preview();add(preview,320);
  add(label("ELENCO • 8 PERSONAGENS",12,accent),-2);
  character=picker(new String[]{"Vigilante","Caminhoneiro","Apresentadora","Misterioso","Investigador","Operário","Artista","Vilão"});
@@ -22,10 +22,10 @@ public class StudioActivity extends Activity {
  button("Usar cenário padrão",surface,()->{background=null;});
  button("Usar personagem da biblioteca",surface,()->{image=null;});
  button("＋  Importar personagem",surface,()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,7);});
- add(label("DIREÇÃO DE CENA",12,accent),-2);action=new Spinner(this);action.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Acenar","Caminhar","Parado"}));action.setBackground(shape(surface,12));add(action,48);
+ add(label("DIREÇÃO DE CENA",12,accent),-2);action=new Spinner(this);action.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Acenar","Caminhar","Parado","Camadas animadas"}));action.setBackground(shape(surface,12));add(action,48);
  script=new EditText(this);script.setTextColor(-1);script.setHintTextColor(0xffaaaabd);script.setHint("Legenda opcional (não gera voz)");script.setText("");script.setPadding(dp(12),dp(8),dp(12),dp(8));script.setBackground(shape(surface,14));add(script,88);
  status=label("Importe a fala • duração automática",13,0xffaaaabd);add(status,-2);
- if(editIndex>=0){Clip old=clips.get(editIndex);character.setSelection(old.model);setting.setSelection(old.env);action.setSelection(old.action.equals("Acenar")?0:old.action.equals("Caminhar")?1:2);script.setText(old.text);duration.setSelection(old.millis==10000?1:old.millis==15000?2:old.millis==30000?3:0);duration.setEnabled(audioUri==null);status.setText("Editando cena • "+old.millis/1000.0+"s");}
+ if(editIndex>=0){Clip old=clips.get(editIndex);character.setSelection(old.model);setting.setSelection(old.env);action.setSelection(old.action.equals("Acenar")?0:old.action.equals("Caminhar")?1:old.action.equals("Camadas animadas")?3:2);script.setText(old.text);duration.setSelection(old.millis==10000?1:old.millis==15000?2:old.millis==30000?3:0);duration.setEnabled(audioUri==null);status.setText("Editando cena • "+old.millis/1000.0+"s");}
  button(editIndex>=0?"Salvar alterações":"＋ Salvar cena no projeto",accent,()->saveScene());
  button("Voltar ao projeto",surface,()->home());
  }
@@ -35,7 +35,7 @@ public class StudioActivity extends Activity {
  final java.util.ArrayList<Clip> clips=new java.util.ArrayList<>();
  String project="";
  static class Clip {String text,action;int model,env;long millis;Bitmap image,background;android.net.Uri audio;}
- void home(){layout();add(label("VISIONENGINE  /  STUDIO  0.9",13,accent),-2);add(label("Seu estúdio criativo",28,-1),-2);add(label("PROJETOS • ELENCO • CENAS • VOZES",12,0xffc6a56b),-2);
+ void home(){layout();add(label("VISIONENGINE  /  STUDIO  1.0 DEV",13,accent),-2);add(label("Seu estúdio criativo",28,-1),-2);add(label("PROJETOS • ELENCO • CENAS • VOZES",12,0xffc6a56b),-2);
  button("＋ Novo projeto",accent,()->{if(busy)return;EditText name=new EditText(this);name.setHint("Nome da história");new AlertDialog.Builder(this).setTitle("Nova história").setView(name).setPositiveButton("Criar",(d,w)->{project=name.getText().toString().trim();if(project.isEmpty())project="Sem título";clips.clear();editIndex=-1;persist();image=null;background=null;audioUri=null;audioMillis=0;home();}).setNegativeButton("Cancelar",null).show();});
  button("Salvar backup ZIP",surface,()->backupPicker(true));button("Restaurar backup ZIP",surface,()->{if(!busy)new AlertDialog.Builder(this).setTitle("Restaurar projeto").setMessage("Substitui o projeto aberto. Salve um backup antes.").setPositiveButton("Continuar",(d,w)->backupPicker(false)).setNegativeButton("Cancelar",null).show();});
  if(project.isEmpty()){add(label("Nenhum projeto aberto. Comece uma história do zero.",16,0xffaaaabd),-2);return;}
