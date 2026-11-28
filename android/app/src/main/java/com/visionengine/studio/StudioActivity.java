@@ -33,7 +33,7 @@ public class StudioActivity extends Activity {
  class Preview extends View {Preview(){super(StudioActivity.this);} protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/360f,getHeight()/640f);Scene.draw(c,(SystemClock.uptimeMillis()%5000)/1000f,action==null?"Acenar":action.getSelectedItem().toString(),script==null?"":script.getText().toString(),image,character==null?0:character.getSelectedItemPosition(),setting==null?0:setting.getSelectedItemPosition(),background);c.restore();postInvalidateDelayed(42);}}
  final java.util.ArrayList<Clip> clips=new java.util.ArrayList<>();
  String project="";
- static class Clip {String text,action;int model,env,seconds;Bitmap image;android.net.Uri audio;}
+ static class Clip {String text,action;int model,env;long millis;Bitmap image,background;android.net.Uri audio;}
  void home(){layout();add(label("VISIONENGINE  /  STUDIO  0.5",13,accent),-2);add(label("Seu estúdio criativo",28,-1),-2);add(label("PROJETOS • ELENCO • CENAS • VOZES",12,0xffc6a56b),-2);
  button("＋ Novo projeto",accent,()->{if(busy)return;EditText name=new EditText(this);name.setHint("Nome da história");new AlertDialog.Builder(this).setTitle("Nova história").setView(name).setPositiveButton("Criar",(d,w)->{project=name.getText().toString().trim();if(project.isEmpty())project="Sem título";clips.clear();image=null;background=null;audioUri=null;audioMillis=0;home();}).setNegativeButton("Cancelar",null).show();});
  if(project.isEmpty()){add(label("Nenhum projeto aberto. Comece uma história do zero.",16,0xffaaaabd),-2);return;}
