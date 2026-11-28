@@ -51,7 +51,7 @@ final class ProjectBackup {
    JSONObject json=new JSONObject(new String(manifest,StandardCharsets.UTF_8));json.getString("name");JSONArray clips=json.getJSONArray("clips");
    if(clips.length()>100)throw new IOException("Muitas cenas");
    for(int i=0;i<clips.length();i++){JSONObject clip=clips.getJSONObject(i);clip.getString("text");String action=clip.getString("action");int model=clip.getInt("model"),env=clip.getInt("env");long ms=clip.getLong("millis");
-    if(model<0||model>7||env<0||env>3||ms<=0||ms>600000||!Arrays.asList("Acenar","Caminhar","Parado").contains(action))throw new IOException("Cena inválida");
+    if(model<0||model>7||env<0||env>3||ms<=0||ms>600000||!Arrays.asList("Acenar","Caminhar","Parado","Camadas animadas").contains(action))throw new IOException("Cena inválida");
     for(String field:FIELDS){String name=clip.optString(field);if(name.isEmpty())continue;File f=media.get(name);if(f==null||f.length()==0)throw new IOException("Mídia ausente");clip.put(field,field.equals("audio")?Uri.fromFile(f).toString():f.getAbsolutePath());}
    }
    AtomicFile target=new AtomicFile(new File(root,"project.json"));FileOutputStream out=target.startWrite();
