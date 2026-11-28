@@ -11,8 +11,29 @@ final class Scene {
  fill(c,0xff293343,0,520,92,400,268,400,360,520,360,640,0,640);
  p.setColor(0xff0b111b);c.drawRect(112,130,248,400,p);p.setColor(0xff48536a);p.setStrokeWidth(4);p.setStyle(Paint.Style.STROKE);c.drawRect(112,130,248,400,p);p.setStyle(Paint.Style.FILL);
  oval(c,0xffd5aa63,228,270,7,7);oval(c,0x66000000,75,467,210,35);}else{float scale=Math.max(360f/background.getWidth(),640f/background.getHeight())*(1.06f+0.025f*(float)Math.sin(t*.5));float w=background.getWidth()*scale,h=background.getHeight()*scale;p.setColor(-1);c.drawBitmap(background,null,new RectF((360-w)/2,(640-h)/2,(360+w)/2,(640+h)/2),p);}
+ if(action.equals("Camadas animadas")){
+  // Two independent tracks share the same clock in preview and export.
+  float phase=(t%4f)*1000f;
+  AnimationTrack track=new AnimationTrack(java.util.Arrays.asList(
+   new AnimationTrack.Key(0,new AnimationTrack.Pose(65,360,.65f,-8,1)),
+   new AnimationTrack.Key(2000,new AnimationTrack.Pose(295,290,.9f,8,.85f)),
+   new AnimationTrack.Key(4000,new AnimationTrack.Pose(65,360,.65f,-8,1))));
+  if(image!=null){
+   float ratio=Math.min(150f/image.getWidth(),230f/image.getHeight());
+   new SpriteLayer(image,track,image.getWidth()*ratio,image.getHeight()*ratio,.7f).draw(c,(long)phase,0,0);
+  }else{
+   c.save();AnimationTrack.Pose pose=track.sample((long)phase);c.translate(pose.x,pose.y);c.rotate(pose.rotation);
+   oval(c,0xffb7c5e8,-18,-42,36,36);limb(c,0,-4,0,43,28,0xff536e99);limb(c,0,35,-18,70,12,0xff536e99);limb(c,0,35,18,70,12,0xff536e99);c.restore();
+  }
+  AnimationTrack other=new AnimationTrack(java.util.Arrays.asList(
+   new AnimationTrack.Key(0,new AnimationTrack.Pose(300,180,1,0,.3f)),
+   new AnimationTrack.Key(2000,new AnimationTrack.Pose(60,230,1,180,1)),
+   new AnimationTrack.Key(4000,new AnimationTrack.Pose(300,180,1,360,.3f))));
+  AnimationTrack.Pose q=other.sample((long)phase);c.save();c.translate(q.x,q.y);c.rotate(q.rotation);
+  fill(c,((int)(q.alpha*255)<<24)|0x00f1dc9c,0,-15,10,0,0,15,-10,0);c.restore();
+ }
  float x=180+(action.equals("Caminhar")?35*(float)Math.sin(t*3):0), step=action.equals("Caminhar")?18*(float)Math.sin(t*7):0;
- if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;p.setColor(-1);c.drawBitmap(image,null,new RectF(x-w/2,480-h+3*(float)Math.sin(t*3),x+w/2,480+3*(float)Math.sin(t*3)),p);}
+ if(action.equals("Camadas animadas")){}else if(image!=null){float scale=Math.min(240f/image.getWidth(),340f/image.getHeight());float w=image.getWidth()*scale,h=image.getHeight()*scale;p.setColor(-1);c.drawBitmap(image,null,new RectF(x-w/2,480-h+3*(float)Math.sin(t*3),x+w/2,480+3*(float)Math.sin(t*3)),p);}
  else{
  c.save();c.translate(x,0);int coat=new int[]{0xff526984,0xff795039,0xffa44d78,0xff282b38,0xff397c71,0xffab7a38,0xff6555a2,0xff8a4545}[model];
  limb(c,-20,390,-24+step,474,25,0xff35465b);limb(c,20,390,24-step,474,25,0xff28394d);
