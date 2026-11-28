@@ -17,6 +17,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Restore permanent signing key
+        env:
+          SIGNING_KEY: ${{ secrets.VISIONENGINE_KEYSTORE }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Configure VISIONENGINE_KEYSTORE before building. Random signing is disabled."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
