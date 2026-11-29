@@ -2,8 +2,10 @@ import math, subprocess
 from PIL import Image, ImageDraw, ImageOps, ImageFont
 import imageio_ffmpeg
 W,H,FPS=360,640,24
-def frame(t, action, caption, background=None, actor=None):
+def frame(t, action, caption, background=None, actor=None, layout=None):
     im=ImageOps.fit(background,(W,H)).convert("RGB") if background else Image.new("RGB",(W,H),"#192738")
+    if layout is not None:
+        return compose_scene(im,t,action,caption,actor,layout)
     d=ImageDraw.Draw(im)
     if background is None:
         d.polygon([(0,640),(120,230),(240,230),(360,640)],fill="#354355")
@@ -43,3 +45,27 @@ def render(path,action,caption,seconds,background=None,actor=None,audio=None,pro
         if p.wait(): raise RuntimeError("Falha FFmpeg")
     finally:
         if p.poll() is None: p.kill(); p.wait()
+
+def compose_scene(im,t,action,caption,actor,layout):
+    # Normalized coordinates anchor the sprite at its feet, independent of resolution.
+    if actor is not None and layout.get("visible",True):
+        scale=max(0.05,min(2.0,float(layout.get("scale",0.53))))
+        height=max(1,round(H*scale))
+        sprite=actor.convert("RGBA")
+        sprite=sprite.resize((max(1,round(sprite.width*height/sprite.height)),height),Image.Resampling.LANCZOS)
+        x=float(layout.get("x",0.5))*W
+        y=float(layout.get("y",0.85))*H
+        if action=="Caminhar": x+=W*0.04*math.sin(t*3)
+        im.paste(sprite,(round(x-sprite.width/2),round(y-height)),sprite)
+    if caption.strip():
+        import textwrap
+        overlay=Image.new("RGBA",im.size)
+        draw=ImageDraw.Draw(overlay)
+        font=ImageFont.load_default(size=19)
+        words="\n".join(textwrap.wrap(caption,30))
+        bounds=draw.multiline_textbbox((0,0),words,font=font,spacing=4)
+        height=bounds[3]-bounds[1]+20
+        draw.rounded_rectangle((12,H-height-18,W-12,H-18),radius=8,fill=(0,0,0,175))
+        draw.multiline_text((W/2,H-height-8),words,font=font,fill="white",anchor="ma",align="center",spacing=4)
+        im=Image.alpha_composite(im.convert("RGBA"),overlay).convert("RGB")
+    return im
