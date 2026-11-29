@@ -44,6 +44,10 @@ func _ready():
 	var concrete = material(Color(0.24,0.27,0.29))
 	var asphalt = material(Color(0.10,0.13,0.16))
 	asphalt.roughness = 0.35
+	asphalt.albedo_texture = surface_texture(Color(0.17,0.19,0.21),0.24)
+	asphalt.uv1_scale = Vector3(16,16,16)
+	concrete.albedo_texture = surface_texture(Color(0.48,0.47,0.43),0.19)
+	concrete.uv1_scale = Vector3(5,5,5)
 	concrete.roughness = 0.65
 	var steel = material(Color(0.18,0.21,0.24))
 	var rust = material(Color(0.33,0.20,0.12))
@@ -175,8 +179,8 @@ func _ready():
 	camera = Camera.new()
 	add_child(camera)
 	camera.current = true
-	camera.fov = 65
-	camera.translation = Vector3(-9,1.9,12)
+	camera.fov = 48
+	camera.translation = Vector3(-6,2.0,9)
 	camera.look_at(Vector3(0,2,-4),Vector3.UP)
 
 func _process(delta):
@@ -191,5 +195,23 @@ func _process(delta):
 		trees[i].rotation.z = sin(elapsed*1.2+i)*0.025
 	for i in range(lamps.size()):
 		lamps[i].light_energy = 2.2 if sin(elapsed*7+i*3)>-0.94 else 0.35
-	camera.translation = Vector3(-9+sin(elapsed*0.15)*1.4,1.9,12-min(elapsed,15)*0.09)
+	camera.translation = Vector3(-6+sin(elapsed*0.15)*0.7,2.0,9-min(elapsed,15)*0.06)
 	camera.look_at(Vector3(0,2,-4),Vector3.UP)
+
+# Small repeatable procedural material, generated once rather than per frame.
+func surface_texture(base, variation):
+	var noise = OpenSimplexNoise.new()
+	noise.seed = 47
+	noise.period = 12.0
+	noise.octaves = 4
+	var image = Image.new()
+	image.create(256,256,false,Image.FORMAT_RGB8)
+	image.lock()
+	for y in range(256):
+		for x in range(256):
+			var v = noise.get_noise_2d(x,y)*variation + rng.randf_range(-0.055,0.055)
+			image.set_pixel(x,y,Color(clamp(base.r+v,0,1),clamp(base.g+v,0,1),clamp(base.b+v,0,1)))
+	image.unlock()
+	var texture = ImageTexture.new()
+	texture.create_from_image(image,Texture.FLAG_REPEAT | Texture.FLAG_FILTER | Texture.FLAG_MIPMAPS)
+	return texture
