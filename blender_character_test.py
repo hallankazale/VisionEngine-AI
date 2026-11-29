@@ -59,6 +59,8 @@ bpy.ops.object.camera_add(location=(0,-8,1.5))
 cam=bpy.context.object
 cam.rotation_euler=(Vector((0,0,1.5))-cam.location).to_track_quat("-Z","Y").to_euler()
 cam.data.type="ORTHO";cam.data.ortho_scale=3.4;s.camera=cam
+if s.world is None:
+    s.world=bpy.data.worlds.new("VisionEngine World")
 s.world.color=(.045,.045,.045)
 out.mkdir(parents=True,exist_ok=True)
 s.render.image_settings.file_format="PNG"
