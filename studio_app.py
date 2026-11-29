@@ -21,8 +21,9 @@ visible=tk.BooleanVar(value=True)
 actor_x=tk.DoubleVar(value=0.5)
 actor_y=tk.DoubleVar(value=0.85)
 actor_scale=tk.DoubleVar(value=0.53)
+mouth=None
 def layout():
-    return {"visible":visible.get(),"x":actor_x.get(),"y":actor_y.get(),"scale":actor_scale.get()}
+    return {"visible":visible.get(),"x":actor_x.get(),"y":actor_y.get(),"scale":actor_scale.get(),"mouth":mouth}
 panel=ttk.Frame(root,padding=16);panel.pack(side="left",fill="both",expand=True)
 preview=ttk.Label(root);preview.pack(side="right",padx=12)
 ttk.Label(panel,text="VISIONENGINE STUDIO",font=("Segoe UI",20,"bold")).pack()
@@ -50,10 +51,10 @@ def refresh():
     for i,s in enumerate(scenes):lst.insert("end",f"Cena {i+1:02d} | {s['seconds']:.2f}s")
     if current is not None:lst.selection_set(current)
 def select(i):
-    global current,assets
+    global current,assets,mouth
     current=i;s=scenes[i];assets={k:s.get(k) for k in ("background","actor","audio")}
     duration.set(str(s["seconds"]));action.set(s.get("action","Parado"));camera.set(s.get("camera",True))
-    settings=s.get("layout",{});visible.set(settings.get("visible",True));actor_x.set(settings.get("x",0.5));actor_y.set(settings.get("y",0.85));actor_scale.set(settings.get("scale",0.53))
+    settings=s.get("layout",{});mouth=settings.get("mouth");visible.set(settings.get("visible",True));actor_x.set(settings.get("x",0.5));actor_y.set(settings.get("y",0.85));actor_scale.set(settings.get("scale",0.53))
     caption.delete("1.0","end");caption.insert("1.0",s.get("caption",""))
     refresh();show_preview()
 def switch(e):
@@ -72,13 +73,36 @@ def show_preview():
         actor=Image.open(assets["actor"]).convert("RGBA") if assets.get("actor") else None
         preview.image=ImageTk.PhotoImage(frame(0,action.get(),caption.get("1.0","end-1c"),bg,actor,layout()));preview.config(image=preview.image)
     except Exception as e:report(e)
+def calibrate_mouth():
+    if not assets.get("actor"): return messagebox.showinfo("Boca","Importe um personagem primeiro.")
+    win=tk.Toplevel(root);win.title("Clique no centro da boca")
+    win.transient(root);win.grab_set()
+    with Image.open(assets["actor"]) as source:
+        img=source.convert("RGBA")
+    img.thumbnail((500,650))
+    photo=ImageTk.PhotoImage(img)
+    canvas=tk.Canvas(win,width=img.width,height=img.height,highlightthickness=0)
+    canvas.pack();canvas.create_image(0,0,anchor="nw",image=photo);canvas.image=photo
+    ttk.Label(win,text="Ajuste a largura e clique no centro da boca.").pack()
+    width=tk.DoubleVar(value=0.025)
+    ttk.Scale(win,variable=width,from_=0.005,to=0.12).pack(fill="x")
+    def pick(event):
+        global mouth
+        mouth=[event.x/img.width,event.y/img.height,width.get()]
+        win.destroy();show_preview()
+    canvas.bind("<Button-1>",pick)
+def clear_mouth():
+    global mouth
+    mouth=None
 def choose(key):
+    global mouth
     p=filedialog.askopenfilename(filetypes=[("Áudio MP3 ou WAV","*.mp3 *.wav"),("MP3","*.mp3"),("WAV","*.wav")] if key=="audio" else [("Imagem","*.png *.jpg *.jpeg")])
     if not p:return
     try:
         if key=="audio":duration.set(str(audio_duration(p)))
         else:
             with Image.open(p) as im:im.verify()
+        if key=="actor": mouth=None
         assets[key]=p;commit();refresh();show_preview();log.info("Recurso importado: %s",key)
     except Exception as e:report(e)
 def save():
@@ -115,7 +139,7 @@ def tick():
 def remove():
     if len(scenes)<=1:return
     scenes.pop(current);select(min(current,len(scenes)-1));log.info("Cena removida")
-for label,fn in [("Adicionar cena",add),("Remover cena",remove),("Importar cenário",lambda:choose("background")),("Importar personagem PNG",lambda:choose("actor")),("Importar áudio MP3 / WAV",lambda:choose("audio")),("Atualizar prévia",show_preview),("Salvar projeto",save),("Abrir projeto",load),("Abrir logs",lambda:os.startfile(str(LOG_DIR)))]:
+for label,fn in [("Adicionar cena",add),("Remover cena",remove),("Importar cenário",lambda:choose("background")),("Importar personagem PNG",lambda:choose("actor")),("Importar áudio MP3 / WAV",lambda:choose("audio")),("Marcar boca (experimental)",calibrate_mouth),("Desativar boca",clear_mouth),("Atualizar prévia",show_preview),("Salvar projeto",save),("Abrir projeto",load),("Abrir logs",lambda:os.startfile(str(LOG_DIR)))]:
     ttk.Button(panel,text=label,command=fn).pack(fill="x",pady=2)
 bar=ttk.Progressbar(panel,maximum=100);bar.pack(fill="x")
 ttk.Label(panel,textvariable=status).pack()
