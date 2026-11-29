@@ -24,13 +24,29 @@ func _ready():
 func choose(label):
     target = label
     dialog.popup_centered_ratio(0.9)
+func trace_import(message):
+    var file = File.new()
+    var mode = File.READ_WRITE if file.file_exists("user://import.log") else File.WRITE
+    if file.open("user://import.log", mode) == OK:
+        file.seek_end()
+        file.store_line(str(OS.get_datetime()) + " " + message)
+        file.close()
+    print(message)
 func load_image(path):
+    trace_import("Import start: " + path)
     var img = Image.new()
     if img.load(path) != OK:
-        print("Falha ao carregar: ",path)
+        trace_import("Falha ao carregar: " + path)
         return
+    trace_import("Decoded: " + str(img.get_size()))
+    var factor_limit = min(1.0, 1024.0 / max(img.get_width(), img.get_height()))
+    if factor_limit < 1.0:
+        img.resize(max(1,int(img.get_width()*factor_limit)),max(1,int(img.get_height()*factor_limit)),Image.INTERPOLATE_BILINEAR)
+    img.convert(Image.FORMAT_RGBA8)
+    trace_import("Creating texture: " + str(img.get_size()))
     var tex = ImageTexture.new()
-    tex.create_from_image(img)
+    tex.create_from_image(img, 0)
+    trace_import("Texture created")
     if target == "Importar cenário":
         backdrop.texture = tex
         backdrop.position = Vector2(180,320)
@@ -41,6 +57,7 @@ func load_image(path):
         var factor = min(300.0/img.get_width(),440.0/img.get_height())
         actor.scale = Vector2(factor,factor)
         actor.position = Vector2(180,570-img.get_height()*factor/2)
+    trace_import("Import complete")
 func _process(delta):
     elapsed += delta
     var light = 0.92 + 0.06*sin(elapsed*3.0)
