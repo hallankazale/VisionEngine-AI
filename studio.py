@@ -69,7 +69,7 @@ def render_project(path, scenes, progress):
                         sprite=actor
                         if actor is not None:
                             sprite=actor.rotate(1.5*math.sin(t*3),resample=Image.Resampling.BICUBIC,expand=True)
-                        p.stdin.write(frame(t,s.get("action","Parado"),s.get("caption",""),backdrop,sprite).tobytes())
+                        p.stdin.write(frame(t,s.get("action","Parado"),s.get("caption",""),backdrop,sprite,s.get("layout",{})).tobytes())
                         done+=1
                         progress(done/total*0.98)
                     p.stdin.close()
