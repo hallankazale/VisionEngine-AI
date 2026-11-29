@@ -1,5 +1,5 @@
 import math, subprocess
-from PIL import Image, ImageDraw, ImageOps, ImageFont
+from PIL import Image, ImageDraw, ImageOps, ImageFont, ImageFilter
 import imageio_ffmpeg
 W,H,FPS=360,640,24
 def frame(t, action, caption, background=None, actor=None, layout=None):
@@ -56,7 +56,20 @@ def compose_scene(im,t,action,caption,actor,layout):
         x=float(layout.get("x",0.5))*W
         y=float(layout.get("y",0.85))*H
         if action=="Caminhar": x+=W*0.04*math.sin(t*3)
-        im.paste(sprite,(round(x-sprite.width/2),round(y-height)),sprite)
+        left,top=round(x-sprite.width/2),round(y-height)
+        shadow=Image.new("RGBA",im.size)
+        radius=max(4,sprite.width*0.23)
+        ImageDraw.Draw(shadow).ellipse((x-radius,y-5,x+radius,y+5),fill=(0,0,0,120))
+        im=Image.alpha_composite(im.convert("RGBA"),shadow.filter(ImageFilter.GaussianBlur(4))).convert("RGB")
+        mouth=layout.get("mouth")
+        speech=float(layout.get("speech",0))
+        if mouth and speech>0.08:
+            mx,my=round(mouth[0]*sprite.width),round(mouth[1]*sprite.height)
+            rx=max(2,round(mouth[2]*sprite.width))
+            ry=max(1,round(rx*0.40*speech))
+            # Local mouth aperture only; the rest of the original sprite stays intact.
+            ImageDraw.Draw(sprite).ellipse((mx-rx,my-ry,mx+rx,my+ry),fill=(48,24,26,255))
+        im.paste(sprite,(left,top),sprite)
     if caption.strip():
         import textwrap
         overlay=Image.new("RGBA",im.size)
