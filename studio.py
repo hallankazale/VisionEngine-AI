@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, math, subprocess, tempfile, wave, re
+import json, math, subprocess, tempfile, wave, re, array
 from PIL import Image, ImageOps
 import imageio_ffmpeg
 from engine import frame, W, H, FPS
@@ -24,6 +24,20 @@ def audio_duration(path):
     p=Path(path).resolve()
     stat=p.stat()
     return _duration_cached(str(p),stat.st_size,stat.st_mtime_ns)
+
+def speech_envelope(path):
+    if not path: return []
+    ff=imageio_ffmpeg.get_ffmpeg_exe()
+    result=subprocess.run([ff,"-nostdin","-v","error","-i",str(path),"-map","0:a:0","-ac","1","-ar","8000","-f","s16le","pipe:1"],capture_output=True,check=True,timeout=120)
+    samples=array.array("h",result.stdout)
+    step=8000/FPS
+    levels=[]
+    for i in range(math.ceil(len(samples)/step)):
+        chunk=samples[int(i*step):int((i+1)*step)]
+        rms=math.sqrt(sum(v*v for v in chunk)/max(1,len(chunk)))
+        levels.append(rms)
+    peak=sorted(levels)[int((len(levels)-1)*0.9)] if levels else 1
+    return [max(0,min(1,(v-100)/max(300,peak-100))) for v in levels]
 
 def save_project(path, scenes):
     p=Path(path)
@@ -50,6 +64,7 @@ def render_project(path, scenes, progress):
             log.info("Render cena %d: %.3f s",idx+1,seconds)
             bg=Image.open(s["background"]).convert("RGBA") if s.get("background") else None
             actor=Image.open(s["actor"]).convert("RGBA") if s.get("actor") else None
+            levels=speech_envelope(s.get("audio")) if s.get("layout",{}).get("mouth") else []
             count=math.ceil(seconds*FPS)
             duration=count/FPS
             cmd=[ff,"-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-"]
@@ -62,14 +77,14 @@ def render_project(path, scenes, progress):
                     for i in range(count):
                         t=i/FPS
                         backdrop=bg
-                        if bg is not None and s.get("camera"):
+                        if bg is not None and s.get("camera") and not (actor is not None and s.get("layout",{}).get("visible",True)):
                             z=1+0.035*(1+math.sin(t*0.7))
                             base=ImageOps.fit(bg,(W,H))
                             backdrop=ImageOps.fit(base,(int(W*z),int(H*z))).crop(((int(W*z)-W)//2,(int(H*z)-H)//2,(int(W*z)-W)//2+W,(int(H*z)-H)//2+H))
                         sprite=actor
-                        if actor is not None:
-                            sprite=actor.rotate(1.5*math.sin(t*3),resample=Image.Resampling.BICUBIC,expand=True)
-                        p.stdin.write(frame(t,s.get("action","Parado"),s.get("caption",""),backdrop,sprite,s.get("layout",{})).tobytes())
+                        layout=dict(s.get("layout",{}))
+                        layout["speech"]=levels[min(i,len(levels)-1)] if levels else 0
+                        p.stdin.write(frame(t,s.get("action","Parado"),s.get("caption",""),backdrop,sprite,layout).tobytes())
                         done+=1
                         progress(done/total*0.98)
                     p.stdin.close()
