@@ -1,0 +1,158 @@
+extends Spatial
+
+var rng = RandomNumberGenerator.new()
+var rain = []
+var lamps = []
+var trees = []
+var camera: Camera
+var elapsed = 0.0
+
+func material(color, emission = false):
+	var m = SpatialMaterial.new()
+	m.albedo_color = color
+	m.roughness = 0.85
+	if emission:
+		m.emission_enabled = true
+		m.emission = color
+	return m
+
+func block(parent, pos, size, mat):
+	var node = MeshInstance.new()
+	var mesh = CubeMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = mat
+	parent.add_child(node)
+	node.translation = pos
+	return node
+
+func cylinder(parent, pos, radius, height, mat):
+	var node = MeshInstance.new()
+	var mesh = CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 12
+	node.mesh = mesh
+	node.material_override = mat
+	parent.add_child(node)
+	node.translation = pos
+	return node
+
+func _ready():
+	rng.seed = 47
+	var concrete = material(Color(0.24,0.27,0.29))
+	var asphalt = material(Color(0.10,0.13,0.16))
+	var steel = material(Color(0.18,0.21,0.24))
+	var rust = material(Color(0.33,0.20,0.12))
+	var yellow = material(Color(0.65,0.43,0.12))
+	var glass = material(Color(0.055,0.12,0.16))
+	var rubber = material(Color(0.035,0.04,0.045))
+	var env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.035,0.055,0.09)
+	env.ambient_light_color = Color(0.38,0.48,0.65)
+	env.ambient_light_energy = 0.65
+	env.fog_enabled = true
+	env.fog_color = Color(0.10,0.15,0.22)
+	env.fog_depth_begin = 12
+	env.fog_depth_end = 42
+	var world_env = WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+	block(self,Vector3(0,-0.18,0),Vector3(48,0.3,55),asphalt)
+	block(self,Vector3(0,0.04,-4),Vector3(16,0.16,15),concrete)
+	for x in [-7,7]:
+		for z in [-10,-4,2]:
+			block(self,Vector3(x,2.6,z),Vector3(0.48,5.2,0.48),concrete)
+			block(self,Vector3(x,0.55,z),Vector3(0.53,0.9,0.53),yellow)
+	for z in [-10,-7,-4,-1,2]:
+		block(self,Vector3(0,5.0,z),Vector3(15,0.24,0.35),steel)
+		for x in [-5,-2.5,0,2.5,5]:
+			var brace = block(self,Vector3(x,5.22,z),Vector3(2.7,0.12,0.15),rust)
+			brace.rotation_degrees.z = 12 if int(x*2)%2 == 0 else -12
+	for i in range(24):
+		block(self,Vector3(-7.5+i*0.65,5.65,-4),Vector3(0.62,0.13,14),steel)
+		block(self,Vector3(-7.5+i*0.65,5.75,-4),Vector3(0.07,0.12,14),rust)
+	block(self,Vector3(0,2.2,-11),Vector3(15,4.4,0.35),concrete)
+	for i in range(12):
+		block(self,Vector3(-6.8+i*1.23,3.3,-10.79),Vector3(1.05,0.65,0.05),glass)
+	for i in range(12):
+		block(self,Vector3(-5.7,0.14,4-i*1.2),Vector3(0.11,0.02,0.65),yellow)
+	for z in [-8,-2]:
+		block(self,Vector3(0,4.85,z),Vector3(1.5,0.15,0.35),material(Color(1,0.72,0.35),true))
+		var light = OmniLight.new()
+		light.light_color = Color(1,0.72,0.38)
+		light.light_energy = 1.4
+		light.omni_range = 10
+		add_child(light)
+		light.translation = Vector3(0,4.5,z)
+		lamps.append(light)
+	var moon = DirectionalLight.new()
+	moon.light_color = Color(0.48,0.65,1)
+	moon.light_energy = 0.7
+	add_child(moon)
+	moon.rotation_degrees = Vector3(-48,-35,0)
+	# Bus assembled from reusable geometry, with separate glazing and wheels.
+	var bus = Spatial.new()
+	add_child(bus)
+	bus.translation = Vector3(2,0,-3)
+	var paint = material(Color(0.22,0.35,0.36))
+	block(bus,Vector3(0,1.05,0),Vector3(2.6,1.35,8.5),paint)
+	block(bus,Vector3(0,2.65,0),Vector3(2.6,0.35,8.5),paint)
+	block(bus,Vector3(0,1.95,0),Vector3(2.42,0.95,8.25),glass)
+	for z in range(-4,5):
+		for x in [-1.28,1.28]:
+			block(bus,Vector3(x,1.98,z),Vector3(0.12,1.1,0.10),paint)
+	for x in [-1.35,1.35]:
+		for z in [-2.7,2.7]:
+			var wheel = cylinder(bus,Vector3(x,0.52,z),0.52,0.34,rubber)
+			wheel.rotation_degrees.z = 90
+			var hub = cylinder(bus,Vector3(x*1.13,0.52,z),0.23,0.06,steel)
+			hub.rotation_degrees.z = 90
+	for x in [-0.85,0.85]:
+		block(bus,Vector3(x,0.95,4.28),Vector3(0.55,0.25,0.08),material(Color(0.9,0.85,0.65),true))
+	block(bus,Vector3(0,0.65,4.32),Vector3(2.55,0.2,0.15),steel)
+	for i in range(16):
+		var tree = Spatial.new()
+		add_child(tree)
+		tree.translation = Vector3(rng.randf_range(-20,20),0,rng.randf_range(-24,-14))
+		cylinder(tree,Vector3(0,1.6,0),0.17,3.2,rust)
+		for j in range(3):
+			var crown = MeshInstance.new()
+			var cone = CylinderMesh.new()
+			cone.top_radius = 0.05
+			cone.bottom_radius = 1.5-j*0.35
+			cone.height = 2.1
+			cone.radial_segments = 9
+			crown.mesh = cone
+			crown.material_override = material(Color(0.07,0.15,0.13))
+			tree.add_child(crown)
+			crown.translation.y = 2.8+j*0.9
+		trees.append(tree)
+	var rain_mat = material(Color(0.46,0.62,0.76))
+	rain_mat.flags_unshaded = true
+	for i in range(100):
+		var drop = block(self,Vector3(rng.randf_range(-12,12),rng.randf_range(0,12),rng.randf_range(-12,12)),Vector3(0.012,0.24,0.012),rain_mat)
+		rain.append(drop)
+	camera = Camera.new()
+	add_child(camera)
+	camera.current = true
+	camera.fov = 65
+	camera.translation = Vector3(-8,2.3,10)
+	camera.look_at(Vector3(0,2,-4),Vector3.UP)
+
+func _process(delta):
+	elapsed += delta
+	var wind = 0.8+0.45*sin(elapsed*0.7)
+	for drop in rain:
+		drop.translation += Vector3(wind,-8,0)*delta
+		drop.rotation_degrees.z = 6
+		if drop.translation.y < 0:
+			drop.translation = Vector3(rng.randf_range(-12,12),12,rng.randf_range(-12,12))
+	for i in range(trees.size()):
+		trees[i].rotation.z = sin(elapsed*1.2+i)*0.025
+	for i in range(lamps.size()):
+		lamps[i].light_energy = 1.4 if sin(elapsed*7+i*3)>-0.94 else 0.35
+	camera.translation = Vector3(-8+sin(elapsed*0.15)*1.4,2.3,10-min(elapsed,15)*0.09)
+	camera.look_at(Vector3(0,2,-4),Vector3.UP)
