@@ -1,4 +1,6 @@
 import bpy, sys, math
+sys.path.insert(0, __import__("os").path.dirname(__file__))
+from blender_rig import create_rig, attach_layer, animate_bone
 from pathlib import Path
 from mathutils import Vector
 args=sys.argv[sys.argv.index("--")+1:]
@@ -9,8 +11,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.eevee.taa_render_samples=8
-s.render.resolution_x=360
-s.render.resolution_y=640
+s.render.resolution_x=540
+s.render.resolution_y=960
 s.render.resolution_percentage=100
 s.render.fps=24
 s.frame_start=1
@@ -54,10 +56,19 @@ links.new(mix.outputs[0],output.inputs[0])
 # Separate the free forearm from the torso along the elbow seam.
 body=patch("Body",[(0,0),(1,0),(1,.325),(.66,.325),(.66,.59),(1,.59),(1,1),(0,1)],(.5,1),0)
 arm=patch("Free forearm",[(.66,.325),(1,.325),(1,.59),(.66,.59)],(.71,.335),-.015)
-for f in range(1,len(levels)+1,6):
-    a=-12*levels[f-1]*math.sin(f*.13)**2
-    arm.rotation_euler.y=math.radians(a)
-    arm.keyframe_insert(data_path="rotation_euler",frame=f)
+def joint(x,y):
+    return ((x-.5)*w/h*3,0,(1-y)*3)
+rig=create_rig("Carlos Skeleton",{
+    "root":(joint(.5,.99),joint(.5,.65),None),
+    "torso":(joint(.5,.65),joint(.5,.25),"root"),
+    "upper_arm":(joint(.65,.19),joint(.71,.335),"torso"),
+    "forearm":(joint(.71,.335),joint(.72,.48),"upper_arm"),
+    "hand":(joint(.72,.48),joint(.70,.57),"forearm"),
+    "head":(joint(.49,.16),joint(.47,.04),"torso")
+})
+attach_layer(rig,body,"root")
+attach_layer(rig,arm,"forearm")
+animate_bone(rig,"forearm",[(f,-12*levels[f-1]*math.sin(f*.13)**2) for f in range(1,len(levels)+1,6)])
 # Background plane uses independent UVs and emission animation.
 bg=bpy.data.images.load(str(background.resolve()))
 bgmat=mat.copy();bgmat.name="Garage"
