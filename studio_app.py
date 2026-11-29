@@ -23,7 +23,7 @@ ttk.Label(panel,text="VISIONENGINE STUDIO",font=("Segoe UI",20,"bold")).pack()
 lst=tk.Listbox(panel,height=6,exportselection=False);lst.pack(fill="x")
 caption=tk.Text(panel,height=3);caption.pack(fill="x")
 ttk.Combobox(panel,textvariable=action,values=["Acenar","Caminhar","Parado"],state="readonly").pack(fill="x")
-ttk.Label(panel,text="Duração (automática com WAV)").pack()
+ttk.Label(panel,text="Duração (automática com áudio)").pack()
 ttk.Entry(panel,textvariable=duration).pack(fill="x")
 ttk.Checkbutton(panel,text="Movimento de câmera",variable=camera).pack()
 def report(e):
@@ -61,7 +61,7 @@ def show_preview():
         preview.image=ImageTk.PhotoImage(frame(0,action.get(),caption.get("1.0","end-1c"),bg,actor));preview.config(image=preview.image)
     except Exception as e:report(e)
 def choose(key):
-    p=filedialog.askopenfilename(filetypes=[("WAV","*.wav")] if key=="audio" else [("Imagem","*.png *.jpg *.jpeg")])
+    p=filedialog.askopenfilename(filetypes=[("Áudio MP3 ou WAV","*.mp3 *.wav"),("MP3","*.mp3"),("WAV","*.wav")] if key=="audio" else [("Imagem","*.png *.jpg *.jpeg")])
     if not p:return
     try:
         if key=="audio":duration.set(str(audio_duration(p)))
@@ -103,7 +103,7 @@ def tick():
 def remove():
     if len(scenes)<=1:return
     scenes.pop(current);select(min(current,len(scenes)-1));log.info("Cena removida")
-for label,fn in [("Adicionar cena",add),("Remover cena",remove),("Importar cenário",lambda:choose("background")),("Importar personagem PNG",lambda:choose("actor")),("Importar áudio WAV",lambda:choose("audio")),("Atualizar prévia",show_preview),("Salvar projeto",save),("Abrir projeto",load),("Abrir logs",lambda:os.startfile(str(LOG_DIR)))]:
+for label,fn in [("Adicionar cena",add),("Remover cena",remove),("Importar cenário",lambda:choose("background")),("Importar personagem PNG",lambda:choose("actor")),("Importar áudio MP3 / WAV",lambda:choose("audio")),("Atualizar prévia",show_preview),("Salvar projeto",save),("Abrir projeto",load),("Abrir logs",lambda:os.startfile(str(LOG_DIR)))]:
     ttk.Button(panel,text=label,command=fn).pack(fill="x",pady=2)
 bar=ttk.Progressbar(panel,maximum=100);bar.pack(fill="x")
 ttk.Label(panel,textvariable=status).pack()
