@@ -43,6 +43,8 @@ func _ready():
 	rng.seed = 47
 	var concrete = material(Color(0.24,0.27,0.29))
 	var asphalt = material(Color(0.10,0.13,0.16))
+	asphalt.roughness = 0.35
+	concrete.roughness = 0.65
 	var steel = material(Color(0.18,0.21,0.24))
 	var rust = material(Color(0.33,0.20,0.12))
 	var yellow = material(Color(0.65,0.43,0.12))
@@ -52,7 +54,7 @@ func _ready():
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.035,0.055,0.09)
 	env.ambient_light_color = Color(0.38,0.48,0.65)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.85
 	env.fog_enabled = true
 	env.fog_color = Color(0.10,0.15,0.22)
 	env.fog_depth_begin = 12
@@ -83,11 +85,36 @@ func _ready():
 		block(self,Vector3(0,4.85,z),Vector3(1.5,0.15,0.35),material(Color(1,0.72,0.35),true))
 		var light = OmniLight.new()
 		light.light_color = Color(1,0.72,0.38)
-		light.light_energy = 1.4
+		light.light_energy = 2.2
 		light.omni_range = 10
 		add_child(light)
 		light.translation = Vector3(0,4.5,z)
 		lamps.append(light)
+	# Architectural details and weathered surface variation.
+	var trim = material(Color(0.42,0.45,0.46))
+	var dark = material(Color(0.08,0.10,0.12))
+	for x in [-7,7]:
+		for z in [-10,-4,2]:
+			block(self,Vector3(x,0.18,z),Vector3(0.82,0.36,0.82),steel)
+			block(self,Vector3(x,4.75,z),Vector3(0.72,0.18,0.72),steel)
+			for j in range(8):
+				block(self,Vector3(x+0.25,0.95+j*0.47,z+0.13),Vector3(0.015,0.15,0.09),rust)
+	for i in range(8):
+		var x = -6.3+i*1.8
+		block(self,Vector3(x,1.65,-10.76),Vector3(1.48,1.65,0.10),steel)
+		block(self,Vector3(x,1.65,-10.68),Vector3(1.30,1.47,0.08),glass)
+		block(self,Vector3(x,1.65,-10.60),Vector3(0.06,1.47,0.05),trim)
+	for x in [-5,-2]:
+		block(self,Vector3(x,0.48,-9.6),Vector3(2.3,0.12,0.55),steel)
+		block(self,Vector3(x,0.85,-9.85),Vector3(2.3,0.58,0.10),steel)
+		for dx in [-0.9,0.9]:
+			block(self,Vector3(x+dx,0.23,-9.6),Vector3(0.10,0.46,0.45),dark)
+	for i in range(36):
+		var x = rng.randf_range(-7,7)
+		var z = rng.randf_range(-10,3)
+		var patch = material(Color(0.17+rng.randf()*0.05,0.20,0.23))
+		patch.roughness = 0.25
+		block(self,Vector3(x,0.125,z),Vector3(rng.randf_range(0.2,1.5),0.005,rng.randf_range(0.15,0.7)),patch)
 	var moon = DirectionalLight.new()
 	moon.light_color = Color(0.48,0.65,1)
 	moon.light_energy = 0.7
@@ -110,6 +137,16 @@ func _ready():
 			wheel.rotation_degrees.z = 90
 			var hub = cylinder(bus,Vector3(x*1.13,0.52,z),0.23,0.06,steel)
 			hub.rotation_degrees.z = 90
+	# Bus trim, bumpers, mirrors, doors and destination display.
+	for x in [-1.31,1.31]:
+		block(bus,Vector3(x,1.38,0),Vector3(0.04,0.16,8.3),yellow)
+		block(bus,Vector3(x,0.65,0),Vector3(0.06,0.12,8.3),steel)
+		block(bus,Vector3(x*1.18,2.1,3.75),Vector3(0.22,0.42,0.15),steel)
+		block(bus,Vector3(x,1.75,3.0),Vector3(0.08,1.8,0.08),rubber)
+	block(bus,Vector3(0,2.46,4.29),Vector3(1.65,0.20,0.08),rubber)
+	block(bus,Vector3(0,1.95,4.15),Vector3(0.08,0.95,0.10),steel)
+	for i in range(5):
+		block(bus,Vector3(0,0.83+i*0.06,4.28),Vector3(1.15,0.025,0.04),rubber)
 	for x in [-0.85,0.85]:
 		block(bus,Vector3(x,0.95,4.28),Vector3(0.55,0.25,0.08),material(Color(0.9,0.85,0.65),true))
 	block(bus,Vector3(0,0.65,4.32),Vector3(2.55,0.2,0.15),steel)
@@ -139,7 +176,7 @@ func _ready():
 	add_child(camera)
 	camera.current = true
 	camera.fov = 65
-	camera.translation = Vector3(-8,2.3,10)
+	camera.translation = Vector3(-9,1.9,12)
 	camera.look_at(Vector3(0,2,-4),Vector3.UP)
 
 func _process(delta):
@@ -153,6 +190,6 @@ func _process(delta):
 	for i in range(trees.size()):
 		trees[i].rotation.z = sin(elapsed*1.2+i)*0.025
 	for i in range(lamps.size()):
-		lamps[i].light_energy = 1.4 if sin(elapsed*7+i*3)>-0.94 else 0.35
-	camera.translation = Vector3(-8+sin(elapsed*0.15)*1.4,2.3,10-min(elapsed,15)*0.09)
+		lamps[i].light_energy = 2.2 if sin(elapsed*7+i*3)>-0.94 else 0.35
+	camera.translation = Vector3(-9+sin(elapsed*0.15)*1.4,1.9,12-min(elapsed,15)*0.09)
 	camera.look_at(Vector3(0,2,-4),Vector3.UP)
