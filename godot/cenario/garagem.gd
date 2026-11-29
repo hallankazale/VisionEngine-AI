@@ -27,7 +27,7 @@ func _process(delta):
 	var zoom = 1.0 + 0.055*t if camera_motion else 1.0
 	world.scale = Vector2(zoom,zoom)
 	world.position = Vector2(180,320)*(1.0-zoom)
-	var light = 0.96 + 0.025*sin(elapsed*3.0) + 0.015*sin(elapsed*13.0)
+
 	background.modulate = Color(1,1,1,1)
 	weather.update()
 func draw_weather():
