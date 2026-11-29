@@ -5,11 +5,25 @@ import imageio_ffmpeg
 from engine import frame, W, H, FPS
 from diagnostics import log
 
-def audio_duration(path):
-    with wave.open(str(path),"rb") as f:
-        seconds=f.getnframes()/f.getframerate()
+from functools import lru_cache
+
+@lru_cache(maxsize=128)
+def _duration_cached(path, size, modified):
+    # Decode to a null sink: measures playable duration without trusting MP3 metadata.
+    ff=imageio_ffmpeg.get_ffmpeg_exe()
+    result=subprocess.run([ff,"-nostdin","-v","error","-i",path,"-map","0:a:0","-vn","-t","3601","-progress","pipe:1","-nostats","-f","null","-"],capture_output=True,text=True,timeout=120)
+    if result.returncode:
+        log.error("Falha ao decodificar áudio: %s",result.stderr[-2000:])
+        raise ValueError("Não foi possível decodificar o áudio.")
+    times=re.findall(r"^out_time_us=(\d+)$",result.stdout,re.MULTILINE)
+    seconds=int(times[-1])/1000000 if times else 0
     if not 0<seconds<=3600: raise ValueError("Áudio inválido ou acima de uma hora")
     return seconds
+
+def audio_duration(path):
+    p=Path(path).resolve()
+    stat=p.stat()
+    return _duration_cached(str(p),stat.st_size,stat.st_mtime_ns)
 
 def save_project(path, scenes):
     p=Path(path)
