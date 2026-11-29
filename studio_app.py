@@ -17,6 +17,12 @@ action=tk.StringVar(value="Parado")
 duration=tk.StringVar(value="8")
 camera=tk.BooleanVar(value=True)
 status=tk.StringVar(value="Pronto")
+visible=tk.BooleanVar(value=True)
+actor_x=tk.DoubleVar(value=0.5)
+actor_y=tk.DoubleVar(value=0.85)
+actor_scale=tk.DoubleVar(value=0.53)
+def layout():
+    return {"visible":visible.get(),"x":actor_x.get(),"y":actor_y.get(),"scale":actor_scale.get()}
 panel=ttk.Frame(root,padding=16);panel.pack(side="left",fill="both",expand=True)
 preview=ttk.Label(root);preview.pack(side="right",padx=12)
 ttk.Label(panel,text="VISIONENGINE STUDIO",font=("Segoe UI",20,"bold")).pack()
@@ -26,6 +32,11 @@ ttk.Combobox(panel,textvariable=action,values=["Acenar","Caminhar","Parado"],sta
 ttk.Label(panel,text="Duração (automática com áudio)").pack()
 ttk.Entry(panel,textvariable=duration).pack(fill="x")
 ttk.Checkbutton(panel,text="Movimento de câmera",variable=camera).pack()
+ttk.Checkbutton(panel,text="Exibir personagem (desmarque para POV)",variable=visible,command=lambda:show_preview()).pack()
+for title,var,low,high in [("Posição horizontal",actor_x,0,1),("Posição vertical dos pés",actor_y,0,1.2),("Tamanho do personagem",actor_scale,0.05,1.5)]:
+    line=ttk.Frame(panel);line.pack(fill="x")
+    ttk.Label(line,text=title,width=26).pack(side="left")
+    ttk.Scale(line,variable=var,from_=low,to=high,command=lambda _:show_preview()).pack(side="left",fill="x",expand=True)
 def report(e):
     log.error("Falha: %s",type(e).__name__)
     messagebox.showerror("Erro",str(e))
@@ -33,7 +44,7 @@ def commit():
     if current is None:return
     seconds=audio_duration(assets["audio"]) if assets.get("audio") else float(duration.get())
     if not 0<seconds<=3600:raise ValueError("Duração inválida")
-    scenes[current]={**assets,"seconds":seconds,"caption":caption.get("1.0","end-1c"),"action":action.get(),"camera":camera.get()}
+    scenes[current]={**assets,"seconds":seconds,"caption":caption.get("1.0","end-1c"),"action":action.get(),"camera":camera.get(),"layout":layout()}
 def refresh():
     lst.delete(0,"end")
     for i,s in enumerate(scenes):lst.insert("end",f"Cena {i+1:02d} | {s['seconds']:.2f}s")
@@ -42,6 +53,7 @@ def select(i):
     global current,assets
     current=i;s=scenes[i];assets={k:s.get(k) for k in ("background","actor","audio")}
     duration.set(str(s["seconds"]));action.set(s.get("action","Parado"));camera.set(s.get("camera",True))
+    settings=s.get("layout",{});visible.set(settings.get("visible",True));actor_x.set(settings.get("x",0.5));actor_y.set(settings.get("y",0.85));actor_scale.set(settings.get("scale",0.53))
     caption.delete("1.0","end");caption.insert("1.0",s.get("caption",""))
     refresh();show_preview()
 def switch(e):
@@ -58,7 +70,7 @@ def show_preview():
     try:
         bg=Image.open(assets["background"]).convert("RGBA") if assets.get("background") else None
         actor=Image.open(assets["actor"]).convert("RGBA") if assets.get("actor") else None
-        preview.image=ImageTk.PhotoImage(frame(0,action.get(),caption.get("1.0","end-1c"),bg,actor));preview.config(image=preview.image)
+        preview.image=ImageTk.PhotoImage(frame(0,action.get(),caption.get("1.0","end-1c"),bg,actor,layout()));preview.config(image=preview.image)
     except Exception as e:report(e)
 def choose(key):
     p=filedialog.askopenfilename(filetypes=[("Áudio MP3 ou WAV","*.mp3 *.wav"),("MP3","*.mp3"),("WAV","*.wav")] if key=="audio" else [("Imagem","*.png *.jpg *.jpeg")])
