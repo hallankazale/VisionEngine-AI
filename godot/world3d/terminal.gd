@@ -154,6 +154,15 @@ func _ready():
 	for x in [-0.85,0.85]:
 		block(bus,Vector3(x,0.95,4.28),Vector3(0.55,0.25,0.08),material(Color(0.9,0.85,0.65),true))
 	block(bus,Vector3(0,0.65,4.32),Vector3(2.55,0.2,0.15),steel)
+	var detailed_path = "res://assets3d/local/city-bus.glb"
+	if ResourceLoader.exists(detailed_path):
+		var packed = load(detailed_path)
+		if packed is PackedScene:
+			var detailed = packed.instance()
+			add_child(detailed)
+			detailed.translation = bus.translation
+			detailed.scale = Vector3(0.72,0.72,0.72)
+			bus.hide()
 	for i in range(16):
 		var tree = Spatial.new()
 		add_child(tree)
