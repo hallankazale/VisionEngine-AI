@@ -120,6 +120,17 @@ func _ready():
 		var patch = material(Color(0.17+rng.randf()*0.05,0.20,0.23))
 		patch.roughness = 0.25
 		block(self,Vector3(x,0.125,z),Vector3(rng.randf_range(0.2,1.5),0.005,rng.randf_range(0.15,0.7)),patch)
+	# Industrial wall details, safety barriers and loading bay markings.
+	for x in [-6.4, 6.4]:
+		for z in [-8, -2]:
+			for dx in [-0.65, 0.65]:
+				cylinder(self, Vector3(x+dx,0.55,z),0.09,1.1,yellow)
+			block(self,Vector3(x,0.85,z),Vector3(1.45,0.12,0.12),yellow)
+	for z in range(-9,4):
+		block(self,Vector3(4.1,0.132,z),Vector3(0.08,0.008,0.65),yellow)
+	for x in [-5.5,5.5]:
+		block(self,Vector3(x,2.4,-10.45),Vector3(0.08,3.9,0.08),rust)
+		block(self,Vector3(x,4.25,-10.45),Vector3(1.2,0.08,0.08),rust)
 	var moon = DirectionalLight.new()
 	moon.light_color = Color(0.48,0.65,1)
 	moon.light_energy = 0.4
@@ -183,8 +194,8 @@ func _ready():
 		trees.append(tree)
 	var rain_mat = material(Color(0.46,0.62,0.76))
 	rain_mat.flags_unshaded = true
-	for i in range(100):
-		var drop = block(self,Vector3(rng.randf_range(-12,12),rng.randf_range(0,12),rng.randf_range(-12,12)),Vector3(0.012,0.24,0.012),rain_mat)
+	for i in range(150):
+		var drop = block(self,Vector3(rng.randf_range(-12,12),rng.randf_range(0,12),rng.randf_range(-12,12)),Vector3(0.008,0.32,0.008),rain_mat)
 		rain.append(drop)
 	camera = Camera.new()
 	add_child(camera)
@@ -196,7 +207,7 @@ func _process(delta):
 	elapsed += delta
 	var wind = 0.8+0.45*sin(elapsed*0.7)
 	for drop in rain:
-		drop.translation += Vector3(wind,-8,0)*delta
+		drop.translation += Vector3(wind,-11,0)*delta
 		drop.rotation_degrees.z = 6
 		if drop.translation.y < 0:
 			drop.translation = Vector3(rng.randf_range(-12,12),12,rng.randf_range(-12,12))
