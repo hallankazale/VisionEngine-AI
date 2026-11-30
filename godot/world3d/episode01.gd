@@ -1,6 +1,7 @@
 extends Spatial
 
 var elapsed = 0.0
+var art = preload("res://world3d/stylized_materials.gd").new()
 var passengers = []
 var door: Spatial
 var door_second: Spatial
@@ -90,6 +91,9 @@ func switch_shot(next):
 	road = Spatial.new()
 	shot.add_child(road)
 	cube(road,Vector3(0,-0.1,-60),Vector3(8,0.2,150),Color(0.12,0.13,0.15))
+	for side in [-1,1]:
+		cube(road,Vector3(side*4.6,-0.14,-60),Vector3(1.2,0.2,150),Color(0.23,0.22,0.19))
+		cube(road,Vector3(side*3.65,0.015,-60),Vector3(0.10,0.02,150),Color(0.65,0.66,0.61))
 	for i in range(30):
 		var segment = Spatial.new()
 		road.add_child(segment)
@@ -136,6 +140,8 @@ func switch_shot(next):
 			entity.scale = Vector3(1.3,1.35,1.3)
 			entity.translation = Vector3(0,0.15,5)
 			entity.visible = stage == 6
+
+	art.apply_to_tree(shot)
 
 func _process(delta):
 	elapsed += delta
@@ -331,8 +337,8 @@ func rounded(parent, pos, radius, height, color):
 func make_woman(parent):
 	var person = Spatial.new()
 	parent.add_child(person)
-	var coat = Color(0.28,0.22,0.20)
-	var skin = Color(0.67,0.55,0.46)
+	var coat = Color(0.32,0.23,0.18)
+	var skin = Color(0.76,0.61,0.49)
 	var skirt = MeshInstance.new()
 	var mesh = CylinderMesh.new()
 	mesh.top_radius = 0.18
@@ -374,6 +380,10 @@ func make_woman(parent):
 	for side in [-1,1]:
 		var lapel = cube(person,Vector3(side*0.065,1.27,0.145),Vector3(0.065,0.19,0.025),Color(0.17,0.13,0.12))
 		lapel.rotation_degrees.z = side*18
+	for side in [-1,1]:
+		var brow = cube(person,Vector3(side*0.05,1.625,0.105),Vector3(0.045,0.012,0.02),Color(0.32,0.29,0.27))
+		brow.rotation_degrees.z = side*12
+		cube(person,Vector3(side*0.10,0.94,0.145),Vector3(0.09,0.025,0.025),Color(0.17,0.13,0.12))
 	for y in [1.02,1.14,1.26]:
 		rounded(person,Vector3(0,y,0.20),0.023,0.012,Color(0.11,0.09,0.10))
 	return person
@@ -419,6 +429,8 @@ func build_passenger_area():
 			cube(shot,Vector3(-1.5,0.7,5),Vector3(0.12,1.4,11),Color(0.18,0.22,0.25))
 		for i in range(5):
 			var z = 1.8+i*1.7
+			cube(shot,Vector3(side*1.49,2.15,z),Vector3(0.09,1.12,0.07),Color(0.34,0.37,0.39))
+			cube(shot,Vector3(side*1.48,1.43,z),Vector3(0.13,0.08,1.65),Color(0.42,0.45,0.46))
 			var cushion = rounded(shot,Vector3(side*0.92,0.76,z),0.16,0.38,Color(0.18,0.32,0.39))
 			cushion.rotation_degrees.z = 90
 			cushion.scale = Vector3(1.7,1.15,1.7)
