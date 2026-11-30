@@ -208,10 +208,10 @@ func _process(delta):
 # Continuous, smooth establishing shot followed by a lateral reveal.
 func update_camera():
 	var phase = fmod(elapsed, 24.0) / 24.0
-	var angle = 0.5 + 0.65 * (1.0 - cos(phase * (PI * 2.0))) * 0.5
-	var target = Vector3(2, 1.6, -3)
-	var radius = 19.0
-	camera.translation = target + Vector3(-sin(angle)*radius, 2.1, cos(angle)*radius)
+	var angle = 0.28 + 0.38 * (1.0 - cos(phase * (PI * 2.0))) * 0.5
+	var target = Vector3(2, 1.9, -3)
+	var radius = lerp(15.0, 10.5, (1.0 - cos(phase * PI * 2.0)) * 0.5)
+	camera.translation = target + Vector3(-sin(angle)*radius, 0.65, cos(angle)*radius)
 	camera.look_at(target, Vector3.UP)
 
 # Small repeatable procedural material, generated once rather than per frame.
