@@ -7,6 +7,7 @@ var entity: Spatial
 var road_parts = []
 var travel = 0.0
 var steering: Spatial
+var woman_limbs = []
 var scene_elapsed = 0.0
 var scene_duration = 8.0
 var clips = ["01_aviso","02_viagem","03_senhora","04_retrovisor","05_radio","06_desespero","07_entidade"]
@@ -62,6 +63,7 @@ func switch_shot(next):
 		scene_duration = max(0.1,narration.stream.get_length()) + 0.3
 	wipers.clear()
 	passengers.clear()
+	woman_limbs.clear()
 	road_parts.clear()
 	travel = 0.0
 	rain_drops.clear()
@@ -168,13 +170,17 @@ func direct_action(delta):
 			woman.show()
 			var approach = clamp((t-12.08)/8.38,0.0,1.0)
 			woman.translation = Vector3(2.9,0,lerp(-28.0,0.6,approach))
+			woman.rotation.y = -0.8
+			woman.rotation.z = sin(t*1.7)*0.018
 			target = woman.translation + Vector3(0,1.3,0)
 		if t >= 19.98:
 			speed *= 1.0-clamp((t-19.98)/0.86,0.0,1.0)
 	elif stage == 2:
 		var walk = clamp((t-3.2)/8.0,0.0,1.0)
 		woman.translation = Vector3(2.1,-0.45,0.6).linear_interpolate(Vector3(0,0.15,1.8),walk)
-		woman.translation.y += sin(t*12)*0.045 if walk > 0 and walk < 1 else 0.0
+		woman.translation.y += sin(t*12)*0.035 if walk > 0 and walk < 1 else 0.0
+		for i in range(woman_limbs.size()):
+			woman_limbs[i].rotation.x = sin(t*9+i*PI)*0.28 if walk > 0 and walk < 1 else 0.0
 		woman.rotation.y = lerp(-1.57,3.14,walk)
 		woman.rotation.z = sin(t*13)*0.055 if t >= 7.1 and t < 7.76 else 0.0
 		door.rotation.y = 1.5*(1.0-clamp((t-12.56)/1.2,0.0,1.0))
@@ -221,15 +227,39 @@ func direct_action(delta):
 		camera.rotation.z += sin(t*9)*0.035
 
 func build_entry():
-	cube(shot,Vector3(1.45,0.05,0.5),Vector3(0.9,0.18,1.0),Color(0.25,0.26,0.28))
-	cube(shot,Vector3(1.85,-0.25,0.5),Vector3(0.5,0.18,1.0),Color(0.22,0.23,0.25))
+	var metal = Color(0.29,0.32,0.34)
+	var rubber = Color(0.08,0.09,0.10)
+	for i in range(3):
+		var x = 2.05-i*0.31
+		var y = -0.43+i*0.22
+		cube(shot,Vector3(x,y,0.55),Vector3(0.34,0.20,1.12),metal)
+		cube(shot,Vector3(x,y+0.11,0.55),Vector3(0.32,0.025,1.08),rubber)
+		cube(shot,Vector3(x+0.15,y+0.13,0.55),Vector3(0.035,0.025,1.08),Color(0.85,0.66,0.12))
+		for j in range(6):
+			cube(shot,Vector3(x,y+0.13,0.12+j*0.17),Vector3(0.26,0.012,0.018),metal)
+	for z in [-0.05,1.15]:
+		cube(shot,Vector3(1.5,1.3,z),Vector3(0.13,2.6,0.12),metal)
+		cube(shot,Vector3(1.32,0.95,z),Vector3(0.045,1.5,0.045),Color(0.85,0.65,0.15))
+	cube(shot,Vector3(1.5,2.6,0.55),Vector3(0.18,0.16,1.3),metal)
 	door = Spatial.new()
 	shot.add_child(door)
 	door.translation = Vector3(1.5,0.1,0)
-	cube(door,Vector3(0,0.5,0.55),Vector3(0.09,1.0,1.1),Color(0.22,0.28,0.32))
-	for z in [0.05,1.05]:
-		cube(door,Vector3(0,1.5,z),Vector3(0.09,2.0,0.08),Color(0.32,0.35,0.38))
-	cube(door,Vector3(0,2.5,0.55),Vector3(0.09,0.08,1.1),Color(0.32,0.35,0.38))
+	cube(door,Vector3(0,0.42,0.55),Vector3(0.09,0.84,1.1),Color(0.22,0.28,0.32))
+	for z in [0.05,0.55,1.05]:
+		cube(door,Vector3(0,1.55,z),Vector3(0.09,2.15,0.075),metal)
+	for y in [0.9,2.55]:
+		cube(door,Vector3(0,y,0.55),Vector3(0.09,0.08,1.1),metal)
+	for z in [0.30,0.80]:
+		var glass = cube(door,Vector3(0,1.72,z),Vector3(0.025,1.55,0.42),Color(0.28,0.42,0.48,0.18))
+		glass.material_override.flags_transparent = true
+		glass.material_override.params_cull_mode = SpatialMaterial.CULL_DISABLED
+	cube(door,Vector3(-0.08,1.05,0.92),Vector3(0.09,0.26,0.045),Color(0.65,0.68,0.69))
+	var entry_light = OmniLight.new()
+	shot.add_child(entry_light)
+	entry_light.translation = Vector3(1.4,2.4,0.55)
+	entry_light.omni_range = 3.5
+	entry_light.light_color = Color(0.85,0.78,0.60)
+	entry_light.light_energy = 0.65
 
 func make_ghost(parent):
 	var ghost = Spatial.new()
@@ -303,7 +333,21 @@ func make_woman(parent):
 		var arm = rounded(person,Vector3(side*0.25,1.12,0),0.065,0.30,coat)
 		arm.rotation_degrees.z = side*9
 		rounded(person,Vector3(side*0.28,0.87,0),0.045,0.04,skin)
-		cube(person,Vector3(side*0.12,0.09,0.05),Vector3(0.16,0.18,0.25),Color(0.06,0.05,0.05))
+		var leg = Spatial.new()
+		person.add_child(leg)
+		leg.translation = Vector3(side*0.12,0.48,0)
+		rounded(leg,Vector3(0,-0.19,0),0.075,0.25,Color(0.19,0.17,0.18))
+		cube(leg,Vector3(0,-0.39,0.05),Vector3(0.16,0.16,0.26),Color(0.06,0.05,0.05))
+		woman_limbs.append(leg)
+		woman_limbs.append(arm)
+	for side in [-1,1]:
+		rounded(person,Vector3(side*0.052,1.59,0.116),0.018,0.012,Color(0.12,0.10,0.09))
+		rounded(person,Vector3(side*0.12,1.55,0),0.035,0.055,skin)
+	rounded(person,Vector3(0,1.55,0.135),0.027,0.035,skin)
+	cube(person,Vector3(0,1.49,0.12),Vector3(0.065,0.012,0.025),Color(0.28,0.13,0.12))
+	rounded(person,Vector3(0,1.72,-0.12),0.075,0.065,Color(0.58,0.59,0.60))
+	for y in [1.02,1.14,1.26]:
+		rounded(person,Vector3(0,y,0.20),0.023,0.012,Color(0.11,0.09,0.10))
 	return person
 
 
@@ -338,6 +382,10 @@ func build_passenger_area():
 			var z = 1.8+i*1.7
 			cube(shot,Vector3(side*0.92,0.65,z),Vector3(0.9,0.18,0.65),Color(0.14,0.27,0.35))
 			cube(shot,Vector3(side*0.92,1.1,z+0.32),Vector3(0.9,0.85,0.14),Color(0.14,0.27,0.35))
+			cube(shot,Vector3(side*0.92,1.51,z+0.32),Vector3(0.76,0.12,0.18),Color(0.09,0.17,0.22))
+			for offset in [-0.30,0.30]:
+				cube(shot,Vector3(side*0.92+offset,0.35,z),Vector3(0.065,0.55,0.065),Color(0.34,0.36,0.38))
+			cube(shot,Vector3(side*0.48,0.94,z),Vector3(0.07,0.07,0.55),Color(0.28,0.30,0.32))
 			cube(shot,Vector3(side*1.45,2.0,z),Vector3(0.12,1.2,0.10),Color(0.3,0.32,0.34))
 	cube(shot,Vector3(0,1.5,10.5),Vector3(3,3,0.15),Color(0.16,0.19,0.23))
 	var lamp = OmniLight.new()
