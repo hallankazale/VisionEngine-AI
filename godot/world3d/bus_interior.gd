@@ -16,10 +16,17 @@ func build_cabin(shot, wipers, story_time = "02:47"):
 	var dark = Color(0.12,0.14,0.17)
 	var trim = Color(0.25,0.28,0.30)
 	var glow = Color(0.25,0.8,0.52)
-	cube(shot,Vector3(0,1.12,-1.65),Vector3(3.2,0.5,0.85),dark)
-	cube(shot,Vector3(0,3.1,-1.9),Vector3(3.3,0.25,0.45),trim)
+	var model_path = "res://world3d/generated/bus_cabin.glb"
+	var generated = ResourceLoader.exists(model_path)
+	if generated:
+		var model = load(model_path).instance()
+		shot.add_child(model)
+	else:
+		cube(shot,Vector3(0,1.12,-1.65),Vector3(3.2,0.5,0.85),dark)
+		cube(shot,Vector3(0,3.1,-1.9),Vector3(3.3,0.25,0.45),trim)
 	for side in [-1,1]:
-		cube(shot,Vector3(side*1.5,2.15,-2),Vector3(0.16,1.9,0.18),trim)
+		if not generated:
+			cube(shot,Vector3(side*1.5,2.15,-2),Vector3(0.16,1.9,0.18),trim)
 		cube(shot,Vector3(side*1.45,1.65,-1.9),Vector3(0.25,0.38,0.08),Color(0.25,0.35,0.42))
 	var wheel = Spatial.new()
 	shot.add_child(wheel)
@@ -31,8 +38,9 @@ func build_cabin(shot, wipers, story_time = "02:47"):
 		segment.rotation.z = angle+PI/2
 	cube(wheel,Vector3(0,0,0),Vector3(0.5,0.06,0.07),dark)
 	cube(wheel,Vector3(0,-0.12,0),Vector3(0.06,0.25,0.07),dark)
-	cube(shot,Vector3(-0.28,1.43,-1.65),Vector3(0.65,0.2,0.1),trim)
-	for i in range(7):
+	if not generated:
+		cube(shot,Vector3(-0.28,1.43,-1.65),Vector3(0.65,0.2,0.1),trim)
+	for i in range(0 if generated else 7):
 		var lamp = cube(shot,Vector3(-0.54+i*0.085,1.46,-1.58),Vector3(0.045,0.045,0.015),glow)
 		lamp.material_override.flags_unshaded = true
 	var device = cube(shot,Vector3(0.48,1.54,-1.55),Vector3(0.43,0.24,0.22),dark)
