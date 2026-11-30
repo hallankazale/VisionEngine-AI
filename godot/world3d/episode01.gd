@@ -1,6 +1,12 @@
 extends Spatial
 
 var elapsed = 0.0
+var passengers = []
+var door: Spatial
+var entity: Spatial
+var road_parts = []
+var travel = 0.0
+var steering: Spatial
 var scene_elapsed = 0.0
 var scene_duration = 8.0
 var clips = ["01_aviso","02_viagem","03_senhora","04_retrovisor","05_radio","06_desespero","07_entidade"]
@@ -55,6 +61,9 @@ func switch_shot(next):
 	if narration.playing:
 		scene_duration = max(0.1,narration.stream.get_length()) + 0.3
 	wipers.clear()
+	passengers.clear()
+	road_parts.clear()
+	travel = 0.0
 	rain_drops.clear()
 	if is_instance_valid(shot):
 		remove_child(shot)
@@ -78,10 +87,14 @@ func switch_shot(next):
 	shot.add_child(road)
 	cube(road,Vector3(0,-0.1,-60),Vector3(8,0.2,150),Color(0.12,0.13,0.15))
 	for i in range(30):
-		cube(road,Vector3(0,0.02,-i*5),Vector3(0.12,0.02,2.5),Color(0.75,0.72,0.5))
+		var segment = Spatial.new()
+		road.add_child(segment)
+		segment.translation.z = -i*5
+		road_parts.append(segment)
+		cube(segment,Vector3(0,0.02,0),Vector3(0.12,0.02,2.5),Color(0.75,0.72,0.5))
 		for side in [-1,1]:
-			cube(road,Vector3(side*6,2,-i*5),Vector3(0.5,4,0.5),Color(0.13,0.10,0.08))
-			cube(road,Vector3(side*6,4,-i*5),Vector3(3,3,3),Color(0.05,0.12,0.09))
+			cube(segment,Vector3(side*6,2,0),Vector3(0.5,4,0.5),Color(0.13,0.10,0.08))
+			cube(segment,Vector3(side*6,4,0),Vector3(3,3,3),Color(0.05,0.12,0.09))
 	var light = SpotLight.new()
 	shot.add_child(light)
 	light.translation = Vector3(0,1.5,0)
@@ -97,29 +110,28 @@ func switch_shot(next):
 		camera.look_at(Vector3(0.48,1.55,-2.0),Vector3.UP)
 		caption.text = ""
 	elif stage == 1:
-		caption.text = ""
+		woman = make_woman(shot)
+		woman.hide()
 	elif stage == 2:
-		cube(road,Vector3(4,1.4,-20),Vector3(0.12,2.8,0.12),Color(0.3,0.3,0.3))
-		cube(road,Vector3(4,2.8,-20),Vector3(0.8,0.5,0.12),Color(0.15,0.3,0.6))
-		woman = make_woman(road)
-		woman.translation = Vector3(3,0,-20)
-		woman.rotation_degrees.y = 0
-		cube(road,Vector3(4.5,1.5,-21),Vector3(0.12,3,2.8),Color(0.19,0.22,0.24))
-		cube(road,Vector3(3.7,3,-21),Vector3(2,0.15,3),Color(0.25,0.28,0.3))
-		camera.look_at(Vector3(2.2,1.1,-12),Vector3.UP)
-		caption.text = ""
-	elif stage == 3 or stage == 6:
 		build_passenger_area()
-		camera.look_at(Vector3(0,1.6,8),Vector3.UP)
-		if stage == 6:
-			woman = make_woman(shot)
-			woman.translation = Vector3(0,0,6)
-		caption.text = ""
-	elif stage == 4:
-		camera.look_at(Vector3(0.48,1.55,-2),Vector3.UP)
-		caption.text = ""
-	else:
-		caption.text = ""
+		build_entry()
+		woman = make_woman(shot)
+		woman.translation = Vector3(2.1,-0.45,0.6)
+		camera.look_at(Vector3(2.1,1.2,0.6),Vector3.UP)
+	elif stage >= 3:
+		build_passenger_area()
+		build_entry()
+		woman = make_woman(shot)
+		woman.translation = Vector3(0.9,-0.35,1.8)
+		build_ghosts()
+		if stage == 3:
+			for ghost in passengers:
+				ghost.hide()
+		if stage >= 5:
+			entity = make_ghost(shot)
+			entity.scale = Vector3(1.3,1.35,1.3)
+			entity.translation = Vector3(0,0.15,5)
+			entity.visible = stage == 6
 
 func _process(delta):
 	elapsed += delta
@@ -140,14 +152,104 @@ func _process(delta):
 		pivot.rotation.z = sin(elapsed*2.8)*0.65
 	if (stage == 0 or stage == 4) and is_instance_valid(radio_led):
 		radio_led.visible = narration.playing and sin(elapsed*12)>-0.6
-	if stage == 1 or stage == 4 or stage == 5:
-		road.translation.z = fmod(scene_elapsed*8,65)
-		if stage == 5:
-			camera.rotation.z = sin(scene_elapsed*8)*0.025
+	direct_action(delta)
+
+func direct_action(delta):
+	var t = scene_elapsed
+	var target = Vector3(0,1.2,-12)
+	var speed = 0.0
+	if stage == 0:
+		target = Vector3(0.48,1.55,-2)
+		if t >= 3.38 and t < 6.06:
+			target = Vector3(0.03,1.62,-1.49)
+	elif stage == 1:
+		speed = 8.0
+		if t >= 12.08:
+			woman.show()
+			var approach = clamp((t-12.08)/8.38,0.0,1.0)
+			woman.translation = Vector3(2.9,0,lerp(-28.0,0.6,approach))
+			target = woman.translation + Vector3(0,1.3,0)
+		if t >= 19.98:
+			speed *= 1.0-clamp((t-19.98)/0.86,0.0,1.0)
 	elif stage == 2:
-		road.translation.z = min(scene_elapsed*1.1,9)
-		if is_instance_valid(woman):
-			woman.rotation.z = sin(elapsed*1.3)*0.015
+		var walk = clamp((t-3.2)/8.0,0.0,1.0)
+		woman.translation = Vector3(2.1,-0.45,0.6).linear_interpolate(Vector3(0,0.15,1.8),walk)
+		woman.translation.y += sin(t*12)*0.045 if walk > 0 and walk < 1 else 0.0
+		woman.rotation.y = lerp(-1.57,3.14,walk)
+		woman.rotation.z = sin(t*13)*0.055 if t >= 7.1 and t < 7.76 else 0.0
+		door.rotation.y = 1.5*(1.0-clamp((t-12.56)/1.2,0.0,1.0))
+		target = woman.translation + Vector3(0,1.4,0)
+		if t >= 13.3:
+			speed = 4.0
+			target = Vector3(0,1.2,-12)
+	elif stage == 3:
+		speed = 8.0
+		if t >= 6.68:
+			for ghost in passengers:
+				ghost.show()
+			target = Vector3(0,1.6,7)
+		if t >= 14.2:
+			target = Vector3(-0.92,1.2,1.8)
+	elif stage == 4:
+		speed = 8.0
+		target = Vector3(0.48,1.55,-2) if t < 3.72 else Vector3(0,1.2,-12)
+	elif stage == 5:
+		speed = 12.0 + min(t,10.0)
+		if t >= 5.34 and t < 7.42:
+			target = Vector3(-0.45,1.3,-1.0)
+		if t >= 9.9:
+			for ghost in passengers:
+				ghost.translation.y = lerp(-0.55,0.15,clamp((t-9.9)/0.65,0.0,1.0))
+			target = Vector3(0,1.6,7)
+		if t >= 12.86:
+			entity.show()
+			entity.translation.z = lerp(5.0,0.9,clamp((t-12.86)/3.0,0.0,1.0))
+			target = entity.translation + Vector3(0,1.8,0)
+	elif stage == 6:
+		speed = 12.0
+		for ghost in passengers:
+			ghost.translation.y = 0.15
+		entity.translation.z = 1.3
+		target = entity.translation + Vector3(0,1.8,0)
+		if t >= 18.54:
+			caption.text = "LINHA 47 - A ULTIMA VIAGEM"
+	travel += speed*delta
+	for i in range(road_parts.size()):
+		road_parts[i].translation.z = fposmod(travel-i*5+145,150)-145
+	camera.look_at(target,Vector3.UP)
+	if stage == 5:
+		camera.rotation.z += sin(t*9)*0.035
+
+func build_entry():
+	cube(shot,Vector3(1.45,0.05,0.5),Vector3(0.9,0.18,1.0),Color(0.25,0.26,0.28))
+	cube(shot,Vector3(1.85,-0.25,0.5),Vector3(0.5,0.18,1.0),Color(0.22,0.23,0.25))
+	door = Spatial.new()
+	shot.add_child(door)
+	door.translation = Vector3(1.5,0.1,0)
+	cube(door,Vector3(0,0.5,0.55),Vector3(0.09,1.0,1.1),Color(0.22,0.28,0.32))
+	for z in [0.05,1.05]:
+		cube(door,Vector3(0,1.5,z),Vector3(0.09,2.0,0.08),Color(0.32,0.35,0.38))
+	cube(door,Vector3(0,2.5,0.55),Vector3(0.09,0.08,1.1),Color(0.32,0.35,0.38))
+
+func make_ghost(parent):
+	var ghost = Spatial.new()
+	parent.add_child(ghost)
+	var cloth = Color(0.12,0.13,0.16)
+	rounded(ghost,Vector3(0,1.05,0),0.22,0.35,cloth)
+	rounded(ghost,Vector3(0,1.65,0),0.16,0.14,Color(0.53,0.55,0.56))
+	for side in [-1,1]:
+		rounded(ghost,Vector3(side*0.12,0.4,0),0.09,0.55,cloth)
+		rounded(ghost,Vector3(side*0.29,1.0,0),0.07,0.35,cloth)
+	return ghost
+
+func build_ghosts():
+	for side in [-1,1]:
+		for i in range(5):
+			if side == 1 and i == 0:
+				continue
+			var ghost = make_ghost(shot)
+			ghost.translation = Vector3(side*0.92,-0.55,1.8+i*1.7)
+			passengers.append(ghost)
 
 func play_voice(clip):
 	narration.stop()
