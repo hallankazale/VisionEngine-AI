@@ -86,7 +86,8 @@ func _ready():
 	for i in range(12):
 		block(self,Vector3(-5.7,0.14,4-i*1.2),Vector3(0.11,0.02,0.65),yellow)
 	for z in [-8,-2]:
-		block(self,Vector3(0,4.85,z),Vector3(1.5,0.15,0.35),material(Color(1,0.72,0.35),true))
+		if not place_asset("hanging-ceiling-light", Vector3(0,4.0,z), Vector3(1,1,1)):
+			block(self,Vector3(0,4.85,z),Vector3(1.5,0.15,0.35),material(Color(1,0.72,0.35),true))
 		var light = OmniLight.new()
 		light.light_color = Color(1,0.72,0.38)
 		light.light_energy = 2.2
@@ -119,6 +120,9 @@ func _ready():
 		var patch = material(Color(0.17+rng.randf()*0.05,0.20,0.23))
 		patch.roughness = 0.25
 		block(self,Vector3(x,0.125,z),Vector3(rng.randf_range(0.2,1.5),0.005,rng.randf_range(0.15,0.7)),patch)
+	for x in [-5,-3,-1]:
+		for z in [-7,-3,1]:
+			place_asset("decayed-floor-tile", Vector3(x,0.13,z), Vector3(1,1,1))
 	var moon = DirectionalLight.new()
 	moon.light_color = Color(0.48,0.65,1)
 	moon.light_energy = 0.7
@@ -231,3 +235,20 @@ func surface_texture(base, variation):
 	var texture = ImageTexture.new()
 	texture.create_from_image(image,Texture.FLAG_REPEAT | Texture.FLAG_FILTER | Texture.FLAG_MIPMAPS)
 	return texture
+
+# Optional local assets: preserve the working procedural scene if unavailable.
+func place_asset(asset_name, position, asset_scale):
+	var path = "res://assets3d/local/" + asset_name + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var scene = load(path)
+	if not scene is PackedScene:
+		return false
+	var instance = scene.instance()
+	if not instance is Spatial:
+		instance.free()
+		return false
+	add_child(instance)
+	instance.translation = position
+	instance.scale = asset_scale
+	return true
