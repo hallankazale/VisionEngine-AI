@@ -9,7 +9,7 @@ func material(color):
 	var mat = SpatialMaterial.new()
 	mat.albedo_color = color
 	mat.roughness = 0.85
-	mat.params_diffuse_mode = SpatialMaterial.DIFFUSE_TOON
+	mat.params_diffuse_mode = SpatialMaterial.DIFFUSE_LAMBERT
 	mat.params_specular_mode = SpatialMaterial.SPECULAR_DISABLED
 	if color.a < 1.0:
 		mat.flags_transparent = true
