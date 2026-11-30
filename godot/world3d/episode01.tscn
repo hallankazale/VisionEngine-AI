@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=2]
+
+[ext_resource path="res://world3d/episode01.gd" type="Script" id=1]
+
+[node name="Episode01" type="Spatial"]
+script = ExtResource( 1 )
