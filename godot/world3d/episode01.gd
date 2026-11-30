@@ -177,14 +177,18 @@ func direct_action(delta):
 			speed *= 1.0-clamp((t-19.98)/0.86,0.0,1.0)
 	elif stage == 2:
 		var walk = clamp((t-3.2)/8.0,0.0,1.0)
-		woman.translation = Vector3(2.1,-0.45,0.6).linear_interpolate(Vector3(0,0.15,1.8),walk)
+		var route = [Vector3(2.45,-0.55,0.55),Vector3(2.05,-0.30,0.55),Vector3(1.74,-0.08,0.55),Vector3(1.43,0.15,0.55),Vector3(0.65,0.15,0.55),Vector3(0,0.15,1.8)]
+		var progress = walk*5.0
+		var index = min(int(progress),4)
+		woman.translation = route[index].linear_interpolate(route[index+1],progress-index)
 		woman.translation.y += sin(t*12)*0.035 if walk > 0 and walk < 1 else 0.0
 		for i in range(woman_limbs.size()):
 			woman_limbs[i].rotation.x = sin(t*9+i*PI)*0.28 if walk > 0 and walk < 1 else 0.0
 		woman.rotation.y = lerp(-1.57,3.14,walk)
 		woman.rotation.z = sin(t*13)*0.055 if t >= 7.1 and t < 7.76 else 0.0
-		door.rotation.y = 1.5*(1.0-clamp((t-12.56)/1.2,0.0,1.0))
-		target = woman.translation + Vector3(0,1.4,0)
+		door.rotation.y = -1.5*(1.0-clamp((t-12.56)/1.2,0.0,1.0))
+		target = woman.translation + Vector3(0,0.85,0)
+		camera.translation = Vector3(-0.45,2.05,-0.55)
 		if t >= 13.3:
 			speed = 4.0
 			target = Vector3(0,1.2,-12)
@@ -374,10 +378,14 @@ func build_rain():
 		rain_drops.append(drop)
 
 func build_passenger_area():
-	cube(shot,Vector3(0,0.05,5),Vector3(3,0.2,11),Color(0.19,0.21,0.23))
+	cube(shot,Vector3(0,0.05,5.9),Vector3(3,0.2,9.2),Color(0.19,0.21,0.23))
+	cube(shot,Vector3(-0.45,0.05,0.4),Vector3(2.1,0.2,1.8),Color(0.19,0.21,0.23))
 	cube(shot,Vector3(0,3.0,5),Vector3(3,0.15,11),Color(0.24,0.26,0.28))
 	for side in [-1,1]:
-		cube(shot,Vector3(side*1.5,0.7,5),Vector3(0.12,1.4,11),Color(0.18,0.22,0.25))
+		if side == 1:
+			cube(shot,Vector3(1.5,0.7,5.9),Vector3(0.12,1.4,9.2),Color(0.18,0.22,0.25))
+		else:
+			cube(shot,Vector3(-1.5,0.7,5),Vector3(0.12,1.4,11),Color(0.18,0.22,0.25))
 		for i in range(5):
 			var z = 1.8+i*1.7
 			cube(shot,Vector3(side*0.92,0.65,z),Vector3(0.9,0.18,0.65),Color(0.14,0.27,0.35))
