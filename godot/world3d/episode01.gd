@@ -11,6 +11,8 @@ var caption: Label
 var terminal = preload("res://world3d/terminal.tscn")
 var woman: Spatial
 var narration: AudioStreamPlayer
+var wipers = []
+var radio_led: MeshInstance
 
 func _ready():
 	var ui = CanvasLayer.new()
@@ -41,6 +43,7 @@ func cube(parent, pos, dimensions, color):
 
 func switch_shot(next):
 	stage = next
+	wipers.clear()
 	if is_instance_valid(shot):
 		remove_child(shot)
 		shot.queue_free()
@@ -63,9 +66,9 @@ func switch_shot(next):
 	camera = Camera.new()
 	shot.add_child(camera)
 	camera.current = true
-	camera.fov = 65
+	camera.fov = 78
 	camera.translation = Vector3(0,2.3,0)
-	camera.look_at(Vector3(0,1.5,-20),Vector3.UP)
+	camera.look_at(Vector3(0,0.0,-12),Vector3.UP)
 	road = Spatial.new()
 	shot.add_child(road)
 	cube(road,Vector3(0,-0.1,-60),Vector3(8,0.2,150),Color(0.12,0.13,0.15))
@@ -81,10 +84,9 @@ func switch_shot(next):
 	light.spot_range = 45
 	light.spot_angle = 38
 	light.light_energy = 2
-	cube(shot,Vector3(0,0.9,-1.4),Vector3(3,0.65,0.7),Color(0.07,0.08,0.09))
-	var device = cube(shot,Vector3(0.65,1.32,-1.35),Vector3(0.42,0.18,0.23),Color(0.03,0.04,0.05))
-	cube(device,Vector3(0,0,0.12),Vector3(0.24,0.05,0.01),Color(0.25,0.65,0.35))
+	build_cabin()
 	if stage == 1:
+		camera.look_at(Vector3(0.48,1.55,-2.0),Vector3.UP)
 		caption.text = "AVISO PELO RADIO"
 		var audio_path = "res://carlos_rig/01_aviso.ogg"
 		if ResourceLoader.exists(audio_path):
@@ -98,6 +100,10 @@ func switch_shot(next):
 		cube(road,Vector3(4,2.8,-20),Vector3(0.8,0.5,0.12),Color(0.15,0.3,0.6))
 		woman = make_woman(road)
 		woman.translation = Vector3(3,0,-20)
+		woman.rotation_degrees.y = 0
+		cube(road,Vector3(4.5,1.5,-21),Vector3(0.12,3,2.8),Color(0.19,0.22,0.24))
+		cube(road,Vector3(3.7,3,-21),Vector3(2,0.15,3),Color(0.25,0.28,0.3))
+		camera.look_at(Vector3(2.2,1.1,-12),Vector3.UP)
 		play_voice("03_ponto")
 		caption.text = "Aquele ponto havia sido desativado ha vinte anos."
 
@@ -106,10 +112,14 @@ func _process(delta):
 	var next = 0 if elapsed < 8 else (1 if elapsed < 23 else (2 if elapsed < 40 else 3))
 	if next != stage:
 		switch_shot(next)
+	for pivot in wipers:
+		pivot.rotation.z = sin(elapsed*2.8)*0.65
+	if stage == 1 and is_instance_valid(radio_led):
+		radio_led.visible = radio.playing and sin(elapsed*12)>-0.6
 	if stage == 2:
 		road.translation.z = fmod((elapsed-23)*8,65)
 	elif stage == 3:
-		road.translation.z = min((elapsed-40)*2,12)
+		road.translation.z = min((elapsed-40)*1.1,9)
 		if is_instance_valid(woman):
 			woman.rotation.z = sin(elapsed*1.3)*0.015
 	if elapsed >= 60:
@@ -166,3 +176,40 @@ func make_woman(parent):
 		rounded(person,Vector3(side*0.28,0.87,0),0.045,0.04,skin)
 		cube(person,Vector3(side*0.12,0.09,0.05),Vector3(0.16,0.18,0.25),Color(0.06,0.05,0.05))
 	return person
+
+func build_cabin():
+	var dark = Color(0.12,0.14,0.17)
+	var trim = Color(0.25,0.28,0.30)
+	var glow = Color(0.25,0.8,0.52)
+	cube(shot,Vector3(0,1.12,-1.65),Vector3(3.2,0.5,0.85),dark)
+	cube(shot,Vector3(0,3.1,-1.9),Vector3(3.3,0.25,0.45),trim)
+	for side in [-1,1]:
+		cube(shot,Vector3(side*1.5,2.15,-2),Vector3(0.16,1.9,0.18),trim)
+		cube(shot,Vector3(side*1.45,1.65,-1.9),Vector3(0.25,0.38,0.08),Color(0.25,0.35,0.42))
+	var wheel = Spatial.new()
+	shot.add_child(wheel)
+	wheel.translation = Vector3(-0.27,1.53,-1.13)
+	wheel.rotation_degrees.x = -20
+	for i in range(24):
+		var angle = i*PI*2/24
+		var segment = cube(wheel,Vector3(cos(angle)*0.29,sin(angle)*0.29,0),Vector3(0.095,0.055,0.055),Color(0.045,0.05,0.06))
+		segment.rotation.z = angle+PI/2
+	cube(wheel,Vector3(0,0,0),Vector3(0.5,0.06,0.07),dark)
+	cube(wheel,Vector3(0,-0.12,0),Vector3(0.06,0.25,0.07),dark)
+	cube(shot,Vector3(-0.28,1.43,-1.65),Vector3(0.65,0.2,0.1),trim)
+	for i in range(7):
+		var lamp = cube(shot,Vector3(-0.54+i*0.085,1.46,-1.58),Vector3(0.045,0.045,0.015),glow)
+		lamp.material_override.flags_unshaded = true
+	var device = cube(shot,Vector3(0.48,1.54,-1.55),Vector3(0.43,0.24,0.22),dark)
+	var display = cube(device,Vector3(0,0.045,0.12),Vector3(0.30,0.065,0.02),glow)
+	display.material_override.flags_unshaded = true
+	radio_led = cube(device,Vector3(0.16,-0.06,0.12),Vector3(0.035,0.035,0.02),Color(1,0.3,0.08))
+	radio_led.material_override.flags_unshaded = true
+	for i in range(4):
+		cube(device,Vector3(-0.13+i*0.075,-0.055,0.12),Vector3(0.045,0.045,0.025),trim)
+	for side in [-1,1]:
+		var pivot = Spatial.new()
+		shot.add_child(pivot)
+		pivot.translation = Vector3(side*0.58,1.47,-2.05)
+		cube(pivot,Vector3(0,0.38,0),Vector3(0.035,0.76,0.035),dark)
+		wipers.append(pivot)
