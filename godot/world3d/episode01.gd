@@ -3,6 +3,7 @@ extends Spatial
 var elapsed = 0.0
 var passengers = []
 var door: Spatial
+var door_second: Spatial
 var entity: Spatial
 var road_parts = []
 var travel = 0.0
@@ -186,9 +187,12 @@ func direct_action(delta):
 			woman_limbs[i].rotation.x = sin(t*9+i*PI)*0.28 if walk > 0 and walk < 1 else 0.0
 		woman.rotation.y = lerp(-1.57,3.14,walk)
 		woman.rotation.z = sin(t*13)*0.055 if t >= 7.1 and t < 7.76 else 0.0
-		door.rotation.y = -1.5*(1.0-clamp((t-12.56)/1.2,0.0,1.0))
-		target = woman.translation + Vector3(0,0.85,0)
-		camera.translation = Vector3(-0.45,2.05,-0.55)
+		var opening = 1.0-clamp((t-12.56)/1.2,0.0,1.0)
+		door.translation.z = -0.60*opening
+		door_second.translation.z = 0.55+0.60*opening
+		target = Vector3(1.65,0.85,0.55).linear_interpolate(woman.translation + Vector3(0,0.85,0),walk)
+		camera.translation = Vector3(-1.05,2.15,-0.85)
+		camera.fov = 92
 		if t >= 13.3:
 			speed = 4.0
 			target = Vector3(0,1.2,-12)
@@ -245,25 +249,29 @@ func build_entry():
 		cube(shot,Vector3(1.5,1.3,z),Vector3(0.13,2.6,0.12),metal)
 		cube(shot,Vector3(1.32,0.95,z),Vector3(0.045,1.5,0.045),Color(0.85,0.65,0.15))
 	cube(shot,Vector3(1.5,2.6,0.55),Vector3(0.18,0.16,1.3),metal)
-	door = Spatial.new()
-	shot.add_child(door)
-	door.translation = Vector3(1.5,0.1,0)
-	cube(door,Vector3(0,0.42,0.55),Vector3(0.09,0.84,1.1),Color(0.22,0.28,0.32))
-	for z in [0.05,0.55,1.05]:
-		cube(door,Vector3(0,1.55,z),Vector3(0.09,2.15,0.075),metal)
-	for y in [0.9,2.55]:
-		cube(door,Vector3(0,y,0.55),Vector3(0.09,0.08,1.1),metal)
-	for z in [0.30,0.80]:
-		var glass = cube(door,Vector3(0,1.72,z),Vector3(0.025,1.55,0.42),Color(0.28,0.42,0.48,0.18))
-		glass.material_override.flags_transparent = true
-		glass.material_override.params_cull_mode = SpatialMaterial.CULL_DISABLED
-	cube(door,Vector3(-0.08,1.05,0.92),Vector3(0.09,0.26,0.045),Color(0.65,0.68,0.69))
+	door = make_door_leaf(0.0)
+	door_second = make_door_leaf(0.55)
 	var entry_light = OmniLight.new()
 	shot.add_child(entry_light)
 	entry_light.translation = Vector3(1.4,2.4,0.55)
 	entry_light.omni_range = 3.5
 	entry_light.light_color = Color(0.85,0.78,0.60)
-	entry_light.light_energy = 0.65
+	entry_light.light_energy = 1.15
+
+func make_door_leaf(z):
+	var leaf = Spatial.new()
+	shot.add_child(leaf)
+	leaf.translation = Vector3(1.55,0.1,z)
+	var metal = Color(0.29,0.32,0.34)
+	cube(leaf,Vector3(0,0.42,0.275),Vector3(0.07,0.84,0.54),Color(0.22,0.28,0.32))
+	for edge in [0.02,0.53]:
+		cube(leaf,Vector3(0,1.55,edge),Vector3(0.07,2.15,0.045),metal)
+	for y in [0.9,2.55]:
+		cube(leaf,Vector3(0,y,0.275),Vector3(0.07,0.06,0.55),metal)
+	var glass = cube(leaf,Vector3(0,1.72,0.275),Vector3(0.02,1.55,0.46),Color(0.28,0.42,0.48,0.12))
+	glass.material_override.flags_transparent = true
+	glass.material_override.params_cull_mode = SpatialMaterial.CULL_DISABLED
+	return leaf
 
 func make_ghost(parent):
 	var ghost = Spatial.new()
