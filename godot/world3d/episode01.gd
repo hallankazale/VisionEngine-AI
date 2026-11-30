@@ -124,7 +124,9 @@ func switch_shot(next):
 func _process(delta):
 	elapsed += delta
 	scene_elapsed += delta
-	if scene_elapsed >= scene_duration and not narration.playing:
+	caption.text = "CENA %d/7 | %.1f / %.1f s" % [stage+1, scene_elapsed, scene_duration]
+	if scene_elapsed >= scene_duration:
+		narration.stop()
 		if stage == 6:
 			caption.text = "CONTINUA..."
 			set_process(false)
@@ -152,7 +154,11 @@ func play_voice(clip):
 	for ext in [".ogg", ".wav", ".mp3"]:
 		var path = "res://world3d/audio/" + clip + ext
 		if ResourceLoader.exists(path):
-			narration.stream = load(path)
+			narration.stream = load(path).duplicate()
+			if narration.stream is AudioStreamMP3 or narration.stream is AudioStreamOGGVorbis:
+				narration.stream.loop = false
+			elif narration.stream is AudioStreamSample:
+				narration.stream.loop_mode = AudioStreamSample.LOOP_DISABLED
 			narration.play()
 			return
 
