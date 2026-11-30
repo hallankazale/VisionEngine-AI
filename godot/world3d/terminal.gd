@@ -1,5 +1,7 @@
 extends Spatial
 
+export(bool) var use_external_assets = true
+
 var rng = RandomNumberGenerator.new()
 var rain = []
 var lamps = []
@@ -167,7 +169,7 @@ func _ready():
 		block(bus,Vector3(x,0.95,4.28),Vector3(0.55,0.25,0.08),material(Color(0.9,0.85,0.65),true))
 	block(bus,Vector3(0,0.65,4.32),Vector3(2.55,0.2,0.15),steel)
 	var detailed_path = "res://assets3d/local/city-bus.glb"
-	if ResourceLoader.exists(detailed_path):
+	if use_external_assets and ResourceLoader.exists(detailed_path):
 		var packed = load(detailed_path)
 		if packed is PackedScene:
 			var detailed = packed.instance()
@@ -246,6 +248,8 @@ func surface_texture(base, variation):
 
 # Optional local assets: preserve the working procedural scene if unavailable.
 func place_asset(asset_name, position, asset_scale):
+	if not use_external_assets:
+		return false
 	var path = "res://assets3d/local/" + asset_name + ".glb"
 	if not ResourceLoader.exists(path):
 		return false
