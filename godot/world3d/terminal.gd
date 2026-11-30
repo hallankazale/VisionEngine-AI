@@ -58,7 +58,7 @@ func _ready():
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.035,0.055,0.09)
 	env.ambient_light_color = Color(0.38,0.48,0.65)
-	env.ambient_light_energy = 0.85
+	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
 	env.fog_color = Color(0.10,0.15,0.22)
 	env.fog_depth_begin = 12
@@ -90,7 +90,7 @@ func _ready():
 			block(self,Vector3(0,4.85,z),Vector3(1.5,0.15,0.35),material(Color(1,0.72,0.35),true))
 		var light = OmniLight.new()
 		light.light_color = Color(1,0.72,0.38)
-		light.light_energy = 2.2
+		light.light_energy = 0.95
 		light.omni_range = 10
 		add_child(light)
 		light.translation = Vector3(0,4.5,z)
@@ -120,12 +120,9 @@ func _ready():
 		var patch = material(Color(0.17+rng.randf()*0.05,0.20,0.23))
 		patch.roughness = 0.25
 		block(self,Vector3(x,0.125,z),Vector3(rng.randf_range(0.2,1.5),0.005,rng.randf_range(0.15,0.7)),patch)
-	for x in [-5,-3,-1]:
-		for z in [-7,-3,1]:
-			place_asset("decayed-floor-tile", Vector3(x,0.13,z), Vector3(1,1,1))
 	var moon = DirectionalLight.new()
 	moon.light_color = Color(0.48,0.65,1)
-	moon.light_energy = 0.7
+	moon.light_energy = 0.4
 	add_child(moon)
 	moon.rotation_degrees = Vector3(-48,-35,0)
 	# Bus assembled from reusable geometry, with separate glazing and wheels.
@@ -206,7 +203,7 @@ func _process(delta):
 	for i in range(trees.size()):
 		trees[i].rotation.z = sin(elapsed*1.2+i)*0.025
 	for i in range(lamps.size()):
-		lamps[i].light_energy = 2.2 if sin(elapsed*7+i*3)>-0.94 else 0.35
+		lamps[i].light_energy = 0.95 if sin(elapsed*7+i*3)>-0.94 else 0.35
 	update_camera()
 
 # Continuous, smooth establishing shot followed by a lateral reveal.
@@ -214,7 +211,7 @@ func update_camera():
 	var phase = fmod(elapsed, 24.0) / 24.0
 	var angle = 0.28 + 0.38 * (1.0 - cos(phase * (PI * 2.0))) * 0.5
 	var target = Vector3(2, 1.9, -3)
-	var radius = lerp(15.0, 10.5, (1.0 - cos(phase * PI * 2.0)) * 0.5)
+	var radius = lerp(15.0, 13.5, (1.0 - cos(phase * PI * 2.0)) * 0.5)
 	camera.translation = target + Vector3(-sin(angle)*radius, 0.65, cos(angle)*radius)
 	camera.look_at(target, Vector3.UP)
 
