@@ -50,6 +50,7 @@ func cube(parent, pos, dimensions, color):
 	node.mesh = mesh
 	var mat = SpatialMaterial.new()
 	mat.albedo_color = color
+	mat.roughness = 0.82
 	node.material_override = mat
 	parent.add_child(node)
 	node.translation = pos
@@ -78,7 +79,7 @@ func switch_shot(next):
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color(0.025,0.035,0.06)
 	env.environment.ambient_light_color = Color(0.45,0.55,0.7)
-	env.environment.ambient_light_energy = 0.65
+	env.environment.ambient_light_energy = 0.48
 	shot.add_child(env)
 	camera = Camera.new()
 	shot.add_child(camera)
@@ -256,7 +257,13 @@ func build_entry():
 	entry_light.translation = Vector3(1.4,2.4,0.55)
 	entry_light.omni_range = 3.5
 	entry_light.light_color = Color(0.85,0.78,0.60)
-	entry_light.light_energy = 1.15
+	entry_light.light_energy = 1.25
+	var rim = OmniLight.new()
+	shot.add_child(rim)
+	rim.translation = Vector3(2.8,2.0,0.8)
+	rim.omni_range = 4.0
+	rim.light_color = Color(0.40,0.58,0.78)
+	rim.light_energy = 0.75
 
 func make_door_leaf(z):
 	var leaf = Spatial.new()
@@ -311,8 +318,8 @@ func rounded(parent, pos, radius, height, color):
 	var mesh = CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.mid_height = height
-	mesh.radial_segments = 8
-	mesh.rings = 3
+	mesh.radial_segments = 16
+	mesh.rings = 6
 	node.mesh = mesh
 	var mat = SpatialMaterial.new()
 	mat.albedo_color = color
@@ -324,26 +331,32 @@ func rounded(parent, pos, radius, height, color):
 func make_woman(parent):
 	var person = Spatial.new()
 	parent.add_child(person)
-	var coat = Color(0.23,0.19,0.23)
+	var coat = Color(0.28,0.22,0.20)
 	var skin = Color(0.67,0.55,0.46)
 	var skirt = MeshInstance.new()
 	var mesh = CylinderMesh.new()
 	mesh.top_radius = 0.18
 	mesh.bottom_radius = 0.34
 	mesh.height = 0.8
-	mesh.radial_segments = 10
+	mesh.radial_segments = 20
 	skirt.mesh = mesh
 	var mat = SpatialMaterial.new()
 	mat.albedo_color = coat
 	skirt.material_override = mat
 	person.add_child(skirt)
 	skirt.translation.y = 0.63
-	rounded(person,Vector3(0,1.16,0),0.21,0.22,coat)
-	rounded(person,Vector3(0,1.57,0),0.13,0.10,skin)
-	rounded(person,Vector3(0,1.66,-0.045),0.14,0.08,Color(0.64,0.65,0.66))
+	var torso = rounded(person,Vector3(0,1.12,0),0.22,0.32,coat)
+	torso.scale = Vector3(1,1,0.65)
+	var collar = rounded(person,Vector3(0,1.36,0),0.13,0.08,Color(0.13,0.12,0.12))
+	collar.scale.z = 0.8
+	rounded(person,Vector3(0,1.43,0),0.065,0.09,skin)
+	var head = rounded(person,Vector3(0,1.57,0),0.115,0.09,skin)
+	head.scale = Vector3(0.88,1.12,0.90)
+	var hair = rounded(person,Vector3(0,1.66,-0.045),0.125,0.055,Color(0.48,0.49,0.50))
+	hair.scale = Vector3(0.95,0.85,1.0)
 	for side in [-1,1]:
-		var arm = rounded(person,Vector3(side*0.25,1.12,0),0.065,0.30,coat)
-		arm.rotation_degrees.z = side*9
+		var arm = rounded(person,Vector3(side*0.23,1.09,0),0.055,0.35,coat)
+		arm.rotation_degrees.z = side*5
 		rounded(person,Vector3(side*0.28,0.87,0),0.045,0.04,skin)
 		var leg = Spatial.new()
 		person.add_child(leg)
@@ -358,6 +371,9 @@ func make_woman(parent):
 	rounded(person,Vector3(0,1.55,0.135),0.027,0.035,skin)
 	cube(person,Vector3(0,1.49,0.12),Vector3(0.065,0.012,0.025),Color(0.28,0.13,0.12))
 	rounded(person,Vector3(0,1.72,-0.12),0.075,0.065,Color(0.58,0.59,0.60))
+	for side in [-1,1]:
+		var lapel = cube(person,Vector3(side*0.065,1.27,0.145),Vector3(0.065,0.19,0.025),Color(0.17,0.13,0.12))
+		lapel.rotation_degrees.z = side*18
 	for y in [1.02,1.14,1.26]:
 		rounded(person,Vector3(0,y,0.20),0.023,0.012,Color(0.11,0.09,0.10))
 	return person
@@ -390,12 +406,22 @@ func build_passenger_area():
 	cube(shot,Vector3(-0.45,0.05,0.4),Vector3(2.1,0.2,1.8),Color(0.19,0.21,0.23))
 	cube(shot,Vector3(0,3.0,5),Vector3(3,0.15,11),Color(0.24,0.26,0.28))
 	for side in [-1,1]:
+		cube(shot,Vector3(side*1.37,2.65,5.9),Vector3(0.25,0.22,9.2),Color(0.32,0.34,0.36))
+		cube(shot,Vector3(side*0.65,2.72,5.9),Vector3(0.045,0.045,9.2),Color(0.62,0.49,0.20))
+	for z in [2.5,5.5,8.5]:
+		var fixture = cube(shot,Vector3(0,2.89,z),Vector3(0.32,0.06,0.85),Color(0.65,0.70,0.68))
+		fixture.material_override.emission_enabled = true
+		fixture.material_override.emission = Color(0.35,0.42,0.40)
+	for side in [-1,1]:
 		if side == 1:
 			cube(shot,Vector3(1.5,0.7,5.9),Vector3(0.12,1.4,9.2),Color(0.18,0.22,0.25))
 		else:
 			cube(shot,Vector3(-1.5,0.7,5),Vector3(0.12,1.4,11),Color(0.18,0.22,0.25))
 		for i in range(5):
 			var z = 1.8+i*1.7
+			var cushion = rounded(shot,Vector3(side*0.92,0.76,z),0.16,0.38,Color(0.18,0.32,0.39))
+			cushion.rotation_degrees.z = 90
+			cushion.scale = Vector3(1.7,1.15,1.7)
 			cube(shot,Vector3(side*0.92,0.65,z),Vector3(0.9,0.18,0.65),Color(0.14,0.27,0.35))
 			cube(shot,Vector3(side*0.92,1.1,z+0.32),Vector3(0.9,0.85,0.14),Color(0.14,0.27,0.35))
 			cube(shot,Vector3(side*0.92,1.51,z+0.32),Vector3(0.76,0.12,0.18),Color(0.09,0.17,0.22))
