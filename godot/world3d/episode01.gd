@@ -1,6 +1,10 @@
 extends Spatial
 
 var elapsed = 0.0
+var scene_elapsed = 0.0
+var scene_duration = 8.0
+var clips = ["01_aviso","02_viagem","03_senhora","04_retrovisor","05_radio","06_desespero","07_entidade"]
+var fallback = [15.0,23.6,15.3,15.7,17.3,18.2,20.5]
 var stage = -1
 var shot: Spatial
 var camera: Camera
@@ -45,18 +49,16 @@ func cube(parent, pos, dimensions, color):
 
 func switch_shot(next):
 	stage = next
+	scene_elapsed = 0.0
+	scene_duration = fallback[stage]
+	play_voice(clips[stage])
+	if narration.playing:
+		scene_duration = max(0.1,narration.stream.get_length()) + 0.3
 	wipers.clear()
 	rain_drops.clear()
 	if is_instance_valid(shot):
 		remove_child(shot)
 		shot.queue_free()
-	if stage == 0:
-		shot = terminal.instance()
-		shot.use_external_assets = false
-		add_child(shot)
-		play_voice("01_gancho")
-		caption.text = "Naquela madrugada, recebi uma mensagem que jamais deveria ter ouvido."
-		return
 	shot = Spatial.new()
 	add_child(shot)
 	var env = WorldEnvironment.new()
@@ -89,19 +91,14 @@ func switch_shot(next):
 	light.light_energy = 2
 	radio_led = interior.build_cabin(shot, wipers)
 	build_rain()
-	if stage == 1:
+	if stage == 0:
 		road.hide()
 		build_depot_view()
 		camera.look_at(Vector3(0.48,1.55,-2.0),Vector3.UP)
-		caption.text = "AVISO PELO RADIO"
-		var audio_path = "res://carlos_rig/01_aviso.ogg"
-		if ResourceLoader.exists(audio_path):
-			radio.stream = load(audio_path)
-			radio.play()
+		caption.text = ""
+	elif stage == 1:
+		caption.text = ""
 	elif stage == 2:
-		caption.text = "A estrada estava completamente deserta."
-		play_voice("02_estrada")
-	else:
 		cube(road,Vector3(4,1.4,-20),Vector3(0.12,2.8,0.12),Color(0.3,0.3,0.3))
 		cube(road,Vector3(4,2.8,-20),Vector3(0.8,0.5,0.12),Color(0.15,0.3,0.6))
 		woman = make_woman(road)
@@ -110,31 +107,45 @@ func switch_shot(next):
 		cube(road,Vector3(4.5,1.5,-21),Vector3(0.12,3,2.8),Color(0.19,0.22,0.24))
 		cube(road,Vector3(3.7,3,-21),Vector3(2,0.15,3),Color(0.25,0.28,0.3))
 		camera.look_at(Vector3(2.2,1.1,-12),Vector3.UP)
-		play_voice("03_ponto")
-		caption.text = "Aquele ponto havia sido desativado ha vinte anos."
+		caption.text = ""
+	elif stage == 3 or stage == 6:
+		build_passenger_area()
+		camera.look_at(Vector3(0,1.6,8),Vector3.UP)
+		if stage == 6:
+			woman = make_woman(shot)
+			woman.translation = Vector3(0,0,6)
+		caption.text = ""
+	elif stage == 4:
+		camera.look_at(Vector3(0.48,1.55,-2),Vector3.UP)
+		caption.text = ""
+	else:
+		caption.text = ""
 
 func _process(delta):
 	elapsed += delta
-	var next = 0 if elapsed < 8 else (1 if elapsed < 23 else (2 if elapsed < 40 else 3))
-	if next != stage:
-		switch_shot(next)
+	scene_elapsed += delta
+	if scene_elapsed >= scene_duration and not narration.playing:
+		if stage == 6:
+			caption.text = "CONTINUA..."
+			set_process(false)
+			return
+		switch_shot(stage+1)
 	for drop in rain_drops:
 		drop.translation.y -= delta * 7.0
 		if drop.translation.y < 0:
 			drop.translation.y = 5.0
 	for pivot in wipers:
 		pivot.rotation.z = sin(elapsed*2.8)*0.65
-	if stage == 1 and is_instance_valid(radio_led):
-		radio_led.visible = radio.playing and sin(elapsed*12)>-0.6
-	if stage == 2:
-		road.translation.z = fmod((elapsed-23)*8,65)
-	elif stage == 3:
-		road.translation.z = min((elapsed-40)*1.1,9)
+	if (stage == 0 or stage == 4) and is_instance_valid(radio_led):
+		radio_led.visible = narration.playing and sin(elapsed*12)>-0.6
+	if stage == 1 or stage == 4 or stage == 5:
+		road.translation.z = fmod(scene_elapsed*8,65)
+		if stage == 5:
+			camera.rotation.z = sin(scene_elapsed*8)*0.025
+	elif stage == 2:
+		road.translation.z = min(scene_elapsed*1.1,9)
 		if is_instance_valid(woman):
 			woman.rotation.z = sin(elapsed*1.3)*0.015
-	if elapsed >= 60:
-		caption.text = "CONTINUA..."
-		set_process(false)
 
 func play_voice(clip):
 	narration.stop()
@@ -209,3 +220,20 @@ func build_rain():
 		var drop = cube(shot,Vector3(rng.randf_range(-4,4),rng.randf_range(0,5),rng.randf_range(-12,-2.4)),Vector3(0.009,0.20,0.009),Color(0.32,0.43,0.55))
 		drop.material_override.flags_unshaded = true
 		rain_drops.append(drop)
+
+func build_passenger_area():
+	cube(shot,Vector3(0,0.05,5),Vector3(3,0.2,11),Color(0.19,0.21,0.23))
+	cube(shot,Vector3(0,3.0,5),Vector3(3,0.15,11),Color(0.24,0.26,0.28))
+	for side in [-1,1]:
+		cube(shot,Vector3(side*1.5,0.7,5),Vector3(0.12,1.4,11),Color(0.18,0.22,0.25))
+		for i in range(5):
+			var z = 1.8+i*1.7
+			cube(shot,Vector3(side*0.92,0.65,z),Vector3(0.9,0.18,0.65),Color(0.14,0.27,0.35))
+			cube(shot,Vector3(side*0.92,1.1,z+0.32),Vector3(0.9,0.85,0.14),Color(0.14,0.27,0.35))
+			cube(shot,Vector3(side*1.45,2.0,z),Vector3(0.12,1.2,0.10),Color(0.3,0.32,0.34))
+	cube(shot,Vector3(0,1.5,10.5),Vector3(3,3,0.15),Color(0.16,0.19,0.23))
+	var lamp = OmniLight.new()
+	shot.add_child(lamp)
+	lamp.translation = Vector3(0,2.7,5)
+	lamp.omni_range = 12
+	lamp.light_energy = 0.8
