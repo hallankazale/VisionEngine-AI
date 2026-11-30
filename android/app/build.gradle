@@ -2,7 +2,8 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.visionengine.studio'
  compileSdk 35
- defaultConfig { applicationId 'com.visionengine.studio'; minSdk 29; targetSdk 34; versionCode 9; versionName '0.9' }
+ packagingOptions { jniLibs { useLegacyPackaging = true } }
+ defaultConfig { applicationId 'com.visionengine.studio'; minSdk 29; targetSdk 34; versionCode 10; versionName '1.0-ai' }
  signingConfigs {
    permanent {
      storeFile file(System.getProperty('user.home') + '/.android/debug.keystore')
