@@ -188,9 +188,8 @@ func _ready():
 	camera = Camera.new()
 	add_child(camera)
 	camera.current = true
-	camera.fov = 48
-	camera.translation = Vector3(-6,2.0,9)
-	camera.look_at(Vector3(0,2,-4),Vector3.UP)
+	camera.fov = 65
+	update_camera()
 
 func _process(delta):
 	elapsed += delta
@@ -204,8 +203,16 @@ func _process(delta):
 		trees[i].rotation.z = sin(elapsed*1.2+i)*0.025
 	for i in range(lamps.size()):
 		lamps[i].light_energy = 2.2 if sin(elapsed*7+i*3)>-0.94 else 0.35
-	camera.translation = Vector3(-6+sin(elapsed*0.15)*0.7,2.0,9-min(elapsed,15)*0.06)
-	camera.look_at(Vector3(0,2,-4),Vector3.UP)
+	update_camera()
+
+# Continuous, smooth establishing shot followed by a lateral reveal.
+func update_camera():
+	var phase = fmod(elapsed, 24.0) / 24.0
+	var angle = 0.5 + 0.65 * (1.0 - cos(phase * (PI * 2.0))) * 0.5
+	var target = Vector3(2, 1.6, -3)
+	var radius = 19.0
+	camera.translation = target + Vector3(-sin(angle)*radius, 2.1, cos(angle)*radius)
+	camera.look_at(target, Vector3.UP)
 
 # Small repeatable procedural material, generated once rather than per frame.
 func surface_texture(base, variation):
